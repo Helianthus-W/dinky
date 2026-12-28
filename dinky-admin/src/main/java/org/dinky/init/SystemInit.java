@@ -255,8 +255,9 @@ public class SystemInit implements ApplicationRunner {
         // 从 dinky 地址中解析 host 和 port
         AddressInfo addressInfo = HttpUtils.parseAddress(dinkyAddress);
         Sandbox sandbox = SandboxFactory.getDefaultSandbox();
+        // dinkyAddr 可能是对外地址（容器内网卡不存在该 IP），绑定用通配地址，端口仍由 dinkyAddr 推导
         SandboxSocketServer sandboxSocketServer = new SandboxSocketServer(
-                sandbox, addressInfo.getHost(), addressInfo.getPort() - 1, 100, new SandboxSocketSessionChecker());
+                sandbox, "0.0.0.0", addressInfo.getPort() - 1, 100, new SandboxSocketSessionChecker());
         sandboxSocketServer.start();
     }
 }

@@ -62,7 +62,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "dinky.dbActive" -}}
 - name: DB_ACTIVE
   {{- if .Values.postgresql.enabled }}
-  value: "pgsql"
+  value: "postgresql"
   {{- else if .Values.mysql.enabled }}
   value: "mysql"
   {{- else }}

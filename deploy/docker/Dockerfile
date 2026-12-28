@@ -1,8 +1,11 @@
-ARG FLINK_VERSION
+ARG FLINK_VERSION=1.20
 ARG DINKY_VERSION
 
-FROM flink:${FLINK_VERSION}-scala_2.12-java8
+# 基础镜像固定为确认存在的 release tag，需与 FLINK_VERSION 大版本一致
+ARG FLINK_IMAGE_TAG=1.20.2-scala_2.12-java11
+FROM flink:${FLINK_IMAGE_TAG}
 RUN cp /opt/flink/opt/flink-python*.jar /opt/flink/lib/ && cp /opt/flink/opt/flink-table-planner*.jar /opt/flink/lib/ 2>/dev/null || :
+RUN rm -f /opt/flink/lib/flink-table-planner-loader*.jar
 ARG FLINK_VERSION
 ENV FLINK_VERSION=${FLINK_VERSION}
 ENV DINKY_HOME=/opt/dinky/

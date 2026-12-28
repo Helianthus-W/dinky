@@ -27,5 +27,8 @@ spec:
       targetPort: {{ .Values.spec.name }}
       protocol: TCP
       name: {{ .Values.spec.name }}
+      {{- if and (eq .Values.service.type "NodePort") .Values.service.nodePort }}
+      nodePort: {{ .Values.service.nodePort }}
+      {{- end }}
   selector:
     {{- include "dinky.selectorLabels" . | nindent 4 }}
