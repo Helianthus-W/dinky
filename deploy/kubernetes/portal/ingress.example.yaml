@@ -1,0 +1,34 @@
+# Optional. Apply separately AFTER backend/frontend and account reconciliation pass.
+# This example targets ingress-nginx; adapt annotations for other controllers.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dinky-portal
+  namespace: dataops
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "500m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["dataops.example.com"]
+      secretName: dataops-tls
+  rules:
+    - host: dataops.example.com
+      http:
+        paths:
+          - path: /dinky
+            pathType: Prefix
+            backend:
+              service:
+                name: dinky-portal
+                port:
+                  name: web
+          - path: /dinky-api
+            pathType: Prefix
+            backend:
+              service:
+                name: dinky-portal
+                port:
+                  name: web

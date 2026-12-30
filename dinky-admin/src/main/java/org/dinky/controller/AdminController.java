@@ -96,7 +96,10 @@ public class AdminController {
     @GetMapping("/current")
     @ApiOperation(value = "Current User Info", notes = "Current User Info")
     @SaCheckLogin
-    public Result<UserDTO> getCurrentUserInfo(@CookieValue(name = "tenantId") Integer tenantId) {
+    public Result<UserDTO> getCurrentUserInfo(@CookieValue(name = "tenantId", required = false) Integer tenantId) {
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (portal != null) return Result.succeed(portal.getUser());
         if (tenantId == null) {
             throw NotLoginException.newInstance(
                     "LOCAL", NotLoginException.NOT_TOKEN, NotLoginException.NOT_TOKEN_MESSAGE, null);
@@ -115,6 +118,9 @@ public class AdminController {
     @ApiOperation(value = "Choose Tenant To Login", notes = "Choose Tenant To Login")
     @SaCheckLogin
     public Result<Tenant> switchingTenant(@RequestParam("tenantId") Integer tenantId) {
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (portal != null) return Result.succeed(portal.getUser().getCurrentTenant());
         return userService.chooseTenant(tenantId);
     }
 

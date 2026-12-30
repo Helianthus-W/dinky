@@ -65,6 +65,8 @@ export const loginOut = async () => {
   }
 };
 
+import { isPortalMode, portalLogout, setPortalTenant } from '@/utils/portal';
+
 const Name = () => {
   const { initialState } = useModel('@@initialState');
   const { currentUser } = initialState || {};
@@ -137,6 +139,10 @@ const AvatarDropdown = () => {
   const loginOutHandler = useCallback(
     async (event: MenuInfo) => {
       const { key } = event;
+      if (isPortalMode()) {
+        await portalLogout();
+        return;
+      }
       setInitialState((s) => ({ ...s, currentUser: undefined }));
       await loginOut();
       return;
@@ -177,6 +183,7 @@ const AvatarDropdown = () => {
       okText: l('button.confirm'),
       cancelText: l('button.cancel'),
       onOk: async () => {
+        if (isPortalMode()) setPortalTenant(tenantId);
         const result = await chooseTenantSubmit({ tenantId });
         setTenantStorageAndCookie(tenantId);
         if (result.code === 0) {
@@ -270,7 +277,12 @@ const AvatarDropdown = () => {
   ];
 
   return (
-    <HeaderDropdown menu={{ selectedKeys: [], items: menuItems }}>
+    <HeaderDropdown
+      menu={{
+        selectedKeys: [],
+        items: isPortalMode() ? menuItems.filter((item) => item.key !== 'center') : menuItems
+      }}
+    >
       <span className={actionClassName}>
         <AvatarLogo />
         <Name />

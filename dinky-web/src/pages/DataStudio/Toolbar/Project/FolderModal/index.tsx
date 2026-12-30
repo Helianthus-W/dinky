@@ -21,7 +21,7 @@ import { FormContextValue } from '@/components/Context/FormContext';
 import { Catalogue } from '@/types/Studio/data';
 import { ModalForm } from '@ant-design/pro-components';
 import { Form } from 'antd';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import FolderForm from '@/pages/DataStudio/Toolbar/Project/FolderModal/FolderForm';
 
 type JobModalProps = {
@@ -35,6 +35,7 @@ const FolderModal: React.FC<JobModalProps> = (props) => {
   const { onCancel, onSubmit, modalVisible, title, values } = props;
 
   const [form] = Form.useForm<Catalogue>();
+  const initialized = useRef(false);
   /**
    * init form context
    */
@@ -45,12 +46,19 @@ const FolderModal: React.FC<JobModalProps> = (props) => {
     [form]
   );
   /**
-   * when modalVisible or values changed, set form values
+   * Initialize once per opening. Parent refreshes can pass a new values object
+   * while the user is typing; that must not reset the current draft.
    */
   useEffect(() => {
-    if (modalVisible) form.resetFields();
+    if (!modalVisible) {
+      initialized.current = false;
+      return;
+    }
+    if (initialized.current) return;
+    initialized.current = true;
+    form.resetFields();
     form.setFieldsValue(values);
-  }, [open, values, form]);
+  }, [modalVisible, values, form]);
 
   /**
    * handle cancel

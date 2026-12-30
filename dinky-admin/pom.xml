@@ -451,6 +451,8 @@
                         </goals>
                         <phase>initialize</phase>
                         <configuration>
+                            <!-- Backend-only release: -Ddinky.skip.frontend=true (use with clean). -->
+                            <skip>${dinky.skip.frontend}</skip>
                             <outputDirectory>src/main/resources/static</outputDirectory>
                             <overwrite>true</overwrite>
                             <resources>

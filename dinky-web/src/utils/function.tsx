@@ -17,6 +17,7 @@
  *
  */
 
+import { isPortalMode, portalTenant, setPortalTenant } from '@/utils/portal';
 import {
   ConfigSvg,
   FileIcon,
@@ -91,6 +92,7 @@ export function getValueFromLocalStorage(key: string) {
  * get tenant id
  */
 export function getTenantByLocalStorage() {
+  if (isPortalMode()) return portalTenant();
   return getValueFromLocalStorage(TENANT_ID);
 }
 
@@ -117,6 +119,10 @@ export function setCookieByKey(key: string, value: string, options?: {}) {
  * @param tenantId
  */
 export function setTenantStorageAndCookie(tenantId: number) {
+  if (isPortalMode()) {
+    setPortalTenant(tenantId);
+    return;
+  }
   // save as localStorage
   setKeyToLocalStorage(TENANT_ID, tenantId.toString());
   // save as cookies

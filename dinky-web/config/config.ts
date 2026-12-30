@@ -23,6 +23,7 @@ import proxy from './proxy';
 import routes from './routes';
 
 const { REACT_APP_ENV = 'dev' } = process.env;
+const micro = process.env.DINKY_BUILD_MODE !== 'standalone';
 const MonacoWebpackPlugin = require('monaco-editor-webpack-plugin');
 // @ts-ignore
 export default defineConfig({
@@ -45,9 +46,13 @@ export default defineConfig({
    */
   hash: true,
   esbuildMinifyIIFE: true,
-  publicPath: process.env.NODE_ENV === 'production' ? './' : '/',
+  publicPath: micro ? '/dinky/' : '/',
+  base: micro ? '/realtime' : '/',
+  mountElementId: 'dinky-root',
+  extraPostCSSPlugins: micro ? [require('./scopeStyles.cjs')()] : [],
+  qiankun: { slave: { enable: true, shouldNotModifyDefaultBase: true } },
   history: {
-    type: 'hash'
+    type: micro ? 'browser' : 'hash'
   },
   /**
    * @name 兼容性设置
@@ -167,10 +172,12 @@ export default defineConfig({
    * @name <head> 中额外的 script
    * @description 配置 <head> 中额外的 script
    */
-  headScripts: [
-    // 解决首次加载时白屏的问题
-    { src: './scripts/loading.js', async: true }
-  ],
+  headScripts: micro
+    ? []
+    : [
+        // 解决首次加载时白屏的问题
+        { src: '/scripts/loading.js', async: true }
+      ],
   //================ pro 插件配置 =================
   presets: ['umi-presets-pro'],
   /**
@@ -199,6 +206,7 @@ export default defineConfig({
   dva: {},
 
   chainWebpack: (memo) => {
+    memo.output.set('uniqueName', 'dinky-realtime');
     memo.plugin('monaco-editor-webpack-plugin').use(MonacoWebpackPlugin, [
       // 按需配置
       { languages: ['shell', 'json', 'java', 'sql', 'python', 'scala', 'yaml'] }

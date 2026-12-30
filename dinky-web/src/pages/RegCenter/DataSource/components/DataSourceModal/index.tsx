@@ -21,6 +21,7 @@ import { FormContextValue } from '@/components/Context/FormContext';
 import DataSourceProForm from '@/pages/RegCenter/DataSource/components/DataSourceModal/DataSourceProForm';
 import { DataSources } from '@/types/RegCenter/data';
 import { l } from '@/utils/intl';
+import { ErrorMessage, WarningMessage } from '@/utils/messages';
 import { ModalForm } from '@ant-design/pro-components';
 import { Button, Form } from 'antd';
 import React, { useEffect, useState } from 'react';
@@ -28,8 +29,8 @@ import React, { useEffect, useState } from 'react';
 type DataSourceModalProps = {
   visible: boolean;
   onCancel: () => void;
-  onSubmit: (values: Partial<DataSources.DataSource>) => void;
-  onTest: (values: Partial<DataSources.DataSource>) => void;
+  onSubmit: (values: Partial<DataSources.DataSource>) => void | Promise<void>;
+  onTest: (values: Partial<DataSources.DataSource>) => void | Promise<void>;
   values: Partial<DataSources.DataSource>;
 };
 
@@ -98,19 +99,49 @@ const DataSourceModal: React.FC<DataSourceModalProps> = (props) => {
   /**
    * test connect
    */
+  const validatedValues = async () => {
+    try {
+      return await form.validateFields();
+    } catch (failure: any) {
+      const field = failure?.errorFields?.[0];
+      if (field) {
+        form.scrollToField(field.name, { block: 'center' });
+        WarningMessage(field.errors?.[0] || l('app.request.failed'));
+      } else {
+        ErrorMessage(failure);
+      }
+      return undefined;
+    }
+  };
+
   const handleTestConnect = async () => {
-    const fieldsValue = await form.validateFields();
-    onTest({ ...values, ...fieldsValue });
+    const fieldsValue = await validatedValues();
+    if (!fieldsValue) return;
+    setSubmitting(true);
+    try {
+      await onTest({ ...values, ...fieldsValue });
+    } catch (failure) {
+      ErrorMessage(failure);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   /**
    * submit form
    */
   const submitForm = async () => {
-    const fieldsValue = await form.validateFields();
+    const fieldsValue = await validatedValues();
+    if (!fieldsValue) return;
     setSubmitting(true);
-    onSubmit({ ...values, ...fieldsValue });
-    handleCancel();
+    try {
+      await onSubmit({ ...values, ...fieldsValue });
+      handleCancel();
+    } catch (failure) {
+      ErrorMessage(failure);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   /**
@@ -128,7 +159,7 @@ const DataSourceModal: React.FC<DataSourceModalProps> = (props) => {
         key={'finish'}
         loading={submitting}
         type='primary'
-        htmlType={'submit'}
+        htmlType={'button'}
         autoFocus
         onClick={() => submitForm()}
       >

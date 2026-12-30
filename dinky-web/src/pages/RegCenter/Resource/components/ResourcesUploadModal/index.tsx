@@ -18,6 +18,13 @@
  */
 
 import { l } from '@/utils/intl';
+import {
+  apiUrl,
+  isPortalMode,
+  portalCsrf,
+  portalTenant,
+  portalAuthenticationRequired
+} from '@/utils/portal';
 import { ErrorMessageAsync, SuccessMessageAsync } from '@/utils/messages';
 import { InboxOutlined } from '@ant-design/icons';
 import type { UploadProps } from 'antd';
@@ -40,7 +47,10 @@ const ResourcesUploadModal: React.FC<ResourcesUploadModalProps> = (props) => {
   const uploadProps: UploadProps = {
     name: 'file',
     multiple: true,
-    action: url + '?pid=' + pid,
+    action: (isPortalMode() ? apiUrl(url) : url) + '?pid=' + encodeURIComponent(pid),
+    headers: isPortalMode()
+      ? { 'X-Dinky-Tenant-Id': portalTenant(), 'X-Dinky-CSRF': portalCsrf() }
+      : undefined,
     onChange: async (info) => {
       const { status, response } = info.file;
       if (status !== 'uploading') {
@@ -55,6 +65,7 @@ const ResourcesUploadModal: React.FC<ResourcesUploadModalProps> = (props) => {
           await ErrorMessageAsync(response.msg);
         }
       } else if (status === 'error') {
+        if (isPortalMode() && info.file.error?.status === 401) portalAuthenticationRequired();
         await ErrorMessageAsync(l('rc.resource.upload.fail', '', { fileName: info.file.name }));
       }
     },

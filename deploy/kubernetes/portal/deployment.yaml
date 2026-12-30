@@ -1,0 +1,141 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dinky-portal
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  # Prevent two independent provisioning/session instances during upgrades.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: dinky-portal
+  template:
+    metadata:
+      labels:
+        app: dinky-portal
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 90
+      # Uncomment after creating a registry credential Secret in this namespace.
+      # imagePullSecrets:
+      #   - name: registry-pull
+      initContainers:
+        - name: prepare-state
+          image: dinky-portal-backend
+          command: ["/bin/sh", "-ec"]
+          args:
+            - mkdir -p /state/customJar /state/logs /state/tmp /state/resources
+          volumeMounts:
+            - name: state
+              mountPath: /state
+      containers:
+        - name: backend
+          image: dinky-portal-backend
+          imagePullPolicy: IfNotPresent
+          workingDir: /opt/dinky
+          command: ["/bin/bash", "/etc/dinky-portal/run-portal.sh"]
+          ports:
+            - name: backend
+              containerPort: 8888
+          envFrom:
+            - configMapRef:
+                name: dinky-portal-env
+          env:
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: dinky-portal-db
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dinky-portal-db
+                  key: password
+          resources:
+            requests:
+              cpu: "500m"
+              memory: 2Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /api/auth/mode
+              port: backend
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /api/auth/mode
+              port: backend
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: backend
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: files
+              mountPath: /etc/dinky-portal
+              readOnly: true
+            - name: state
+              mountPath: /opt/dinky/state
+            - name: state
+              mountPath: /opt/dinky/customJar
+              subPath: customJar
+        - name: web
+          image: dinky-portal-web
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: web
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: "100m"
+              memory: 64Mi
+            limits:
+              cpu: "500m"
+              memory: 256Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101
+            runAsGroup: 101
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: web
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: web
+            periodSeconds: 20
+          volumeMounts:
+            - name: files
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+            - name: nginx-tmp
+              mountPath: /tmp
+      volumes:
+        - name: files
+          configMap:
+            name: dinky-portal-files
+        - name: state
+          persistentVolumeClaim:
+            claimName: dinky-portal-state
+        - name: nginx-tmp
+          emptyDir: {}

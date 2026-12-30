@@ -38,6 +38,8 @@ import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
  */
 @Mapper
 public interface TaskMapper extends SuperMapper<Task> {
+    @org.apache.ibatis.annotations.Select("SELECT id FROM dinky_task WHERE tenant_id = #{tenantId}")
+    List<Integer> portalTenantTaskIds(@Param("tenantId") int tenantId);
 
     List<Task> queryOnLineTaskByDoneStatus(
             @Param("parentIds") List<Integer> parentIds,

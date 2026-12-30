@@ -1,0 +1,16 @@
+Dinky PORTAL MVP local verification
+Backend: 47-module Maven compile (flink-single-version,dev; clean and Spotless skipped in compile).
+[INFO] Dinky : Admin ...................................... SUCCESS [02:29 min]
+[INFO] BUILD SUCCESS
+[INFO] Total time:  02:54 min
+Later CSRF finalization: recompiled production sources with --release 8; tests below.
+Production-source tests: local HTTP and mapper/transaction fixtures; no business database.
+Time: 2.434
+OK (17 tests)
+Final Dinky frontend production build:
+[webpackbar] √ Webpack: Compiled successfully in 35.30s
+event - Build index.html
+Host frontend production build: passed.
+Host iframe bridge trust-boundary checks: node tools/portal-host/bridge.test.cjs passed.
+Full TypeScript check: failed with 344 diagnostics (dependency declarations and other page type issues remain); production builds do not imply a clean type check.
+Not run: real authenticated Portal positive integration, business database transaction/concurrency acceptance, browser end-to-end and LOCAL/LDAP with real accounts.

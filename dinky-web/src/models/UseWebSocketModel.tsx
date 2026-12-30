@@ -18,6 +18,14 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { mountSignal, onMicroDispose } from '@/utils/microApp';
+import {
+  apiUrl,
+  isPortalMode,
+  portalTenant,
+  portalAuthenticationRequired,
+  portalMode
+} from '@/utils/portal';
 import { ErrorMessage } from '@/utils/messages';
 import { v4 as uuidv4 } from 'uuid';
 import { TOKEN_KEY } from '@/services/constants';
@@ -60,21 +68,28 @@ export default (): {
   const { initialState }: { initialState: any } = useModel('@@initialState');
 
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  const token = JSON.parse(localStorage.getItem(TOKEN_KEY) ?? '{}')?.tokenValue;
-  const wsUrl = `${protocol}://${window.location.hostname}:${window.location.port}/api/ws/global/${token}`;
+  const token = isPortalMode()
+    ? undefined
+    : JSON.parse(localStorage.getItem(TOKEN_KEY) ?? '{}')?.tokenValue;
+  const wsUrl = isPortalMode()
+    ? `${protocol}://${window.location.host}${apiUrl('/api/ws/portal/global')}?tenantId=${encodeURIComponent(portalTenant())}`
+    : `${protocol}://${window.location.hostname}:${window.location.port}/api/ws/global/${token}`;
 
   // Check if the user is logged in. Establish a WebSocket connection only when the user is in a logged in state.
-  const isLoggedIn: boolean = !!(initialState?.currentUser && token);
+  const isLoggedIn: boolean =
+    !!initialState?.currentUser &&
+    (isPortalMode() ? !!portalMode().globalWebSocketEnabled : !!token);
   const [wsState, setWsState] = useState<WsState>({
     wsOnReady: isLoggedIn,
     wsUrl: isLoggedIn ? wsUrl : ''
   });
 
   const ws = useRef<WebSocket>();
+  const active = useRef(true);
 
   const reconnect = () => {
     // Only attempt to reconnect when in a logged - in state.
-    if (!isLoggedIn) {
+    if (!isLoggedIn || !active.current || mountSignal().aborted) {
       return;
     }
 
@@ -89,7 +104,10 @@ export default (): {
       subscribe();
     };
     ws.current.onerror = () => setWsState({ wsOnReady: false, wsUrl });
-    ws.current.onclose = () => setWsState({ wsOnReady: false, wsUrl });
+    ws.current.onclose = (event) => {
+      setWsState({ wsOnReady: false, wsUrl });
+      if (isPortalMode() && event.code === 4401) portalAuthenticationRequired();
+    };
   };
 
   const subscribe = () => {
@@ -126,7 +144,7 @@ export default (): {
           lastPongTimeRef.current = new Date().getTime();
           subscriberRef.current
             .filter((sub) => sub.topic === data.topic)
-            .filter((sub) => !sub.params || sub.params.find((x) => data.data[x]))
+            .filter((sub) => !sub.params?.length || sub.params.find((x) => data.data[x]))
             .forEach((sub) => sub.call(data));
         } catch (e: any) {
           ErrorMessage(e);
@@ -136,6 +154,7 @@ export default (): {
   };
 
   useEffect(() => {
+    active.current = true;
     // Only initialize the WebSocket connection when logged in.
     if (!isLoggedIn) {
       return;
@@ -155,10 +174,18 @@ export default (): {
       }
     }, 2000);
 
-    return () => {
+    const stop = () => {
+      active.current = false;
       clearInterval(interval);
+      subscriberRef.current = [];
+      ws.current?.close();
     };
-  }, [isLoggedIn]);
+    const unregister = onMicroDispose(stop);
+    return () => {
+      unregister();
+      stop();
+    };
+  }, [isLoggedIn, wsUrl]);
 
   const subscribeTopic = (topic: Topic, params: string[], onMessage: (data: WsData) => void) => {
     const sub: SubscriberData = { topic: topic, call: onMessage, params: params, key: uuidv4() };

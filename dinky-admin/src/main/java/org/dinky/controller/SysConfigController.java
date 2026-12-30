@@ -88,6 +88,7 @@ public class SysConfigController {
             },
             mode = SaMode.OR)
     public Result<Void> modifyConfig(@RequestBody Dict params) {
+        org.dinky.security.portal.PortalConfigAuthorization.checkWrite(params.getStr("key"));
         sysConfigService.updateSysConfigByKv(params.getStr("key"), params.getStr("value"));
         return Result.succeed(Status.MODIFY_SUCCESS);
     }
@@ -103,6 +104,12 @@ public class SysConfigController {
         Map<String, List<Configuration<?>>> all = sysConfigService.getAll();
         Map<String, List<Configuration<?>>> map =
                 MapUtil.map(all, (k, v) -> v.stream().map(Configuration::show).collect(Collectors.toList()));
+        org.dinky.security.portal.PortalRequestContext context =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (context != null)
+            map.entrySet()
+                    .removeIf(entry -> !org.dinky.security.portal.PortalConfigAuthorization.mayRead(
+                            context.getUser(), entry.getKey()));
         return Result.succeed(map);
     }
 
@@ -124,6 +131,18 @@ public class SysConfigController {
                 .map(Configuration::show)
                 .collect(Collectors.toList());
         return Result.succeed(configList);
+    }
+
+    /** Business state required to open an editor; contains no editable configuration or secrets. */
+    @GetMapping("/getEditorRuntime")
+    public Result<Map<String, Boolean>> getEditorRuntime() {
+        Map<String, Boolean> runtime = new java.util.LinkedHashMap<>();
+        Configuration<Boolean> approval =
+                org.dinky.data.model.SystemConfiguration.getInstances().getEnableTaskSubmitReview();
+        runtime.put(
+                "enableTaskSubmitReview",
+                Boolean.TRUE.equals(approval.getValue() == null ? approval.getDefaultValue() : approval.getValue()));
+        return Result.succeed(runtime);
     }
 
     @GetMapping("/getNeededCfg")

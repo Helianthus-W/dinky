@@ -18,6 +18,8 @@
  */
 
 import { DockLayout, TabData } from 'rc-dock';
+import { portalDirtyChanged } from '@/utils/portal';
+import { isMicroApp } from '@/utils/microApp';
 import React, { lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { PageContainer } from '@ant-design/pro-layout';
 import { Col, ConfigProvider, Row, Spin, theme as antdTheme } from 'antd';
@@ -83,6 +85,27 @@ const DataStudio: React.FC = (props: any) => {
     queryResourceConfig
   } = props;
   const [_, token] = useToken();
+  useEffect(
+    () => () => {
+      didMount = false;
+    },
+    []
+  );
+  useEffect(() => {
+    const dirty = dataStudioState.centerContent.tabs.some((tab: CenterTab) => tab.isUpdate);
+    portalDirtyChanged(dirty);
+    const prevent = (event: BeforeUnloadEvent) => {
+      if (dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', prevent);
+    return () => {
+      window.removeEventListener('beforeunload', prevent);
+      portalDirtyChanged(false);
+    };
+  }, [dataStudioState.centerContent.tabs]);
 
   const dockLayoutRef = useRef<DockLayout>(null);
   const { drop } = useAliveController();
@@ -533,7 +556,13 @@ const DataStudio: React.FC = (props: any) => {
           className={(theme === 'light' ? 'light-theme' : 'dark-theme') + ' page-container'}
         >
           <Spin spinning={loading} size={'large'} tip={'loading'}>
-            <Row style={{ height: 'calc(100vh - 81px)' }}>
+            <Row
+              style={{
+                height: isMicroApp()
+                  ? 'calc(var(--dinky-workspace-height, 600px) - 30px)'
+                  : 'calc(100vh - 81px)'
+              }}
+            >
               {/*左边工具栏*/}
               <Col
                 style={{

@@ -50,6 +50,10 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 @Service
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+        name = "security.authentication.type",
+        havingValue = "LOCAL",
+        matchIfMissing = true)
 @DependsOnDatabaseInitialization
 public class TokenService implements SaTokenDao {
 

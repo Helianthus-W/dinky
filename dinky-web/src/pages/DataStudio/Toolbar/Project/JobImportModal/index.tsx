@@ -18,6 +18,13 @@
  */
 
 import { l } from '@/utils/intl';
+import {
+  apiUrl,
+  isPortalMode,
+  portalCsrf,
+  portalTenant,
+  portalAuthenticationRequired
+} from '@/utils/portal';
 import { ErrorMessageAsync, SuccessMessageAsync } from '@/utils/messages';
 import { InboxOutlined } from '@ant-design/icons';
 import type { UploadProps } from 'antd';
@@ -49,7 +56,10 @@ const JobImportModal: React.FC<JobImportModalProps> = (props) => {
   const uploadProps: UploadProps = {
     name: 'file',
     multiple: true,
-    action: url + '?pid=' + pid,
+    action: (isPortalMode() ? apiUrl(url) : url) + '?pid=' + encodeURIComponent(pid),
+    headers: isPortalMode()
+      ? { 'X-Dinky-Tenant-Id': portalTenant(), 'X-Dinky-CSRF': portalCsrf() }
+      : undefined,
     fileList: file_list,
     onChange: async (info) => {
       const { status, response, uid } = info.file;
@@ -68,6 +78,7 @@ const JobImportModal: React.FC<JobImportModalProps> = (props) => {
           await ErrorMessageAsync(response.msg);
         }
       } else if (status === 'error') {
+        if (isPortalMode() && info.file.error?.status === 401) portalAuthenticationRequired();
         uploadFileList.forEach((f) => {
           if (f.uid === uid) {
             f.status = 'error';

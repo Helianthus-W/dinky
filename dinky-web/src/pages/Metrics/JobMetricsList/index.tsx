@@ -30,7 +30,8 @@ import { API_CONSTANTS } from '@/services/endpoints';
 import { l } from '@/utils/intl';
 import { useModel } from '@@/exports';
 import { ProCard, ProForm, ProFormSelect, ProFormText } from '@ant-design/pro-components';
-import { Empty, Spin } from 'antd';
+import { Alert, Empty, Spin } from 'antd';
+import { isPortalMode } from '@/utils/portal';
 import React, { useEffect, useState } from 'react';
 import ListPagination from '@/components/Flink/ListPagination';
 import { WsData, Topic } from '@/models/UseWebSocketModel';
@@ -208,4 +209,9 @@ export const isBlank = (str: string) => {
   return true;
 };
 
-export default JobMetricsList;
+export default (props: MetricsProps) =>
+  isPortalMode() && props.timeRange.isReal ? (
+    <Alert type='info' message='当前暂未开放实时指标推送，请切换历史时间范围查询。' />
+  ) : (
+    <JobMetricsList {...props} />
+  );

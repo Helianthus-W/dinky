@@ -18,6 +18,20 @@
  */
 
 import Footer from '@/components/Footer';
+import PortalGate from '@/components/PortalGate';
+import MicroShell from '@/components/MicroShell';
+import { ConfigProvider, Modal, message, notification } from 'antd';
+import { StyleProvider } from 'antd-style';
+import {
+  isMicroApp,
+  mountMicroApp,
+  unmountMicroApp,
+  microHost,
+  microContainer,
+  assetUrl
+} from '@/utils/microApp';
+import { resetPortal } from '@/utils/portal';
+import { initializePortal, isPortalMode, portalTenant, readPortalUser } from '@/utils/portal';
 import RightContent from '@/components/RightContent';
 import { AccessContextProvider } from '@/hooks/useAccess';
 import { UnAccessible } from '@/pages/Other/403';
@@ -45,6 +59,38 @@ const whiteList = ['/user', loginPath];
 
 let extraRoutes: SysMenu[] = [];
 let rendered = false;
+
+export const qiankun = {
+  async mount(props: any) {
+    mountMicroApp(props);
+    ConfigProvider.config({
+      holderRender: (children) => (
+        <StyleProvider container={microContainer()}>
+          <ConfigProvider getPopupContainer={microContainer}>{children}</ConfigProvider>
+        </StyleProvider>
+      )
+    });
+    message.config({ getContainer: microContainer });
+    notification.config({ getContainer: microContainer });
+    resetPortal();
+    extraRoutes = [];
+    rendered = false;
+  },
+  async unmount() {
+    Modal.destroyAll();
+    message.destroy();
+    notification.destroy();
+    ConfigProvider.config({ holderRender: undefined });
+    unmountMicroApp();
+    resetPortal();
+    extraRoutes = [];
+    rendered = false;
+  }
+};
+
+export function innerProvider(container: React.ReactNode) {
+  return isMicroApp() ? <MicroShell>{container}</MicroShell> : container;
+}
 
 /**
  * 初始化路由鉴权
@@ -84,8 +130,42 @@ export async function getInitialState(): Promise<{
   settings?: Partial<LayoutSettings>;
   currentUser?: API.CurrentUser;
   loading?: boolean;
+  portalError?: string;
   fetchUserInfo?: () => Promise<API.CurrentUser | undefined>;
 }> {
+  try {
+    await initializePortal();
+  } catch (error: any) {
+    return {
+      settings: defaultSettings as Partial<LayoutSettings>,
+      portalError: error.message || '无法连接认证服务'
+    };
+  }
+  if (isPortalMode()) {
+    const fetchPortalUser = async () => {
+      const data = await readPortalUser();
+      return {
+        ...data,
+        user: { ...data.user, avatar: data.user.avatar || assetUrl('icons/user_avatar.png') }
+      };
+    };
+    if (!portalTenant())
+      return {
+        settings: defaultSettings as Partial<LayoutSettings>,
+        fetchUserInfo: fetchPortalUser
+      };
+    try {
+      const currentUser = await fetchPortalUser();
+      extraRoutes = currentUser.menuList || [];
+      return {
+        currentUser,
+        fetchUserInfo: fetchPortalUser,
+        settings: defaultSettings as Partial<LayoutSettings>
+      };
+    } catch (error: any) {
+      return { settings: defaultSettings as Partial<LayoutSettings>, portalError: error.message };
+    }
+  }
   const fetchUserInfo = async () => {
     try {
       return await queryUserInfo();
@@ -124,7 +204,12 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
     onPageChange: () => {
       const { location } = history;
       // 如果没有登录，重定向到 login
-      if (!initialState?.currentUser && location.pathname !== loginPath) {
+      if (
+        !isPortalMode() &&
+        !initialState?.portalError &&
+        !initialState?.currentUser &&
+        location.pathname !== loginPath
+      ) {
         history.push(loginPath);
       }
     },
@@ -132,6 +217,9 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
     unAccessible: <UnAccessible />,
     // 增加一个 loading 的状态
     childrenRender: (children: any) => {
+      if (initialState?.portalError || (isPortalMode() && !initialState?.currentUser)) {
+        return <PortalGate error={initialState?.portalError} />;
+      }
       return initialState?.loading ? (
         <PageLoading />
       ) : (
@@ -143,12 +231,25 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
     }
   };
 
-  if (fullscreen) {
+  if (fullscreen && !isMicroApp()) {
     return {
       ...initialState?.settings,
       siderWidth: 0,
       ...defaultSettings,
       layout: 'side'
+    };
+  }
+  if (isMicroApp()) {
+    return {
+      ...initialState?.settings,
+      ...defaultSettings,
+      headerRender: false,
+      menuRender: false,
+      footerRender: false,
+      rightContentRender: false,
+      breadcrumbRender: false,
+      siderWidth: 0,
+      contentStyle: { margin: 0, padding: 0, height: '100%', minHeight: 0 }
     };
   }
   return {
@@ -194,7 +295,12 @@ const persistConfig = {
   storage: localforage // 这个是选择用什么存储，session 还是 storage
 };
 
-const persistEnhancer: StoreEnhancer = (next) => (reducer: Reducer<any, any>) => {
+const persistEnhancer: StoreEnhancer = (next: any) => (reducer: Reducer<any, any>) => {
+  // Embedded editors stay in this mount's memory; never hydrate another app/account's store.
+  if (isMicroApp())
+    return next((state: any, action: any) =>
+      reducer(action.type === 'dinky/resetContext' ? undefined : state, action)
+    );
   const store = next(persistReducer(persistConfig, reducer));
   const persist = persistStore(store);
   return { ...store, persist };
@@ -251,6 +357,8 @@ export function onRouteChange({
   routes: any;
   action: any;
 }) {
+  if (isMicroApp())
+    microHost()?.onRouteChange?.(`${window.location.pathname}${window.location.search}`);
   if (location.pathname !== loginPath && !rendered) {
     const filterMenus = (menus: SysMenu[]) => {
       return menus?.filter((menu) => menu.type !== 'F');

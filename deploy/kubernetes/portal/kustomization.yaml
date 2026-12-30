@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dataops
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  - name: dinky-portal-env
+    literals:
+      - SPRING_PROFILES_ACTIVE=postgresql,portal
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration/postgresql
+      # Existing, initialized and version-matched database is required by default.
+      - SPRING_FLYWAY_ENABLED=false
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://10.60.64.221:30432/dinky?stringtype=unspecified
+      - DINKY_PORTAL_VALIDATE_URL=http://10.60.64.221:30080/dlite-portal/oauth/token/getUser
+      - DINKY_PORTAL_PERMISSIONS_URL=http://10.60.64.221:30080/dlite-portal/auth/viewMyFunctionTree
+      - DINKY_PORTAL_PERMISSION_SYSTEM_CODE=dlite
+      - DINKY_PORTAL_PUBLIC_ORIGIN=http://10.60.64.221:30080
+      - FLINK_VERSION=1.20
+      - JVM_OPTS=-Xms512m -Xmx2g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
+      - TZ=Asia/Shanghai
+  - name: dinky-portal-files
+    files:
+      - nginx.conf
+      - run-portal.sh
+images:
+  - name: dinky-portal-backend
+    newName: 10.60.64.221:8888/dataops/dinky-backend
+    newTag: portal-mvp-v1-flink1.20-java11
+  - name: dinky-portal-web
+    newName: 10.60.64.221:8888/dataops/dinky-web
+    newTag: portal-mvp-v1

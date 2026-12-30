@@ -28,6 +28,7 @@ import { WarningMessageAsync } from '@/utils/messages';
 import { history } from '@@/core/history';
 import { queryDataByParams } from '@/services/BusinessCrud';
 import { API_CONSTANTS } from '@/services/endpoints';
+import { isPortalMode, portalAuthenticationRequired } from '@/utils/portal';
 
 /** This method will redirect to the location of the redirect parameter */
 export const gotoRedirectUrl = () => {
@@ -39,6 +40,10 @@ export const gotoRedirectUrl = () => {
 };
 
 export const redirectToLogin = (tipMsg: string) => {
+  if (isPortalMode()) {
+    portalAuthenticationRequired();
+    return;
+  }
   //todo: Using modal box prompts, but currently it will pop up repeatedly because the interface is called every time, so there will be repeated pop ups
   WarningMessageAsync(tipMsg);
   window.location.href = '/#/user/login';

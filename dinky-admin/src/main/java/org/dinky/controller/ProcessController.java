@@ -64,7 +64,9 @@ public class ProcessController {
     public ProTableResult<ProcessEntity> listAllProcess(@RequestParam boolean active) {
         return ProTableResult.<ProcessEntity>builder()
                 .success(true)
-                .data(ConsoleContextHolder.getInstances().list())
+                .data(ConsoleContextHolder.getInstances().list().stream()
+                        .filter(ProcessController::portalVisible)
+                        .collect(java.util.stream.Collectors.toList()))
                 .build();
     }
 
@@ -72,13 +74,14 @@ public class ProcessController {
     @ApiOperation("get process")
     @ApiImplicitParam(name = "processName", value = "process name", dataType = "ProcessEntity")
     public Result<ProcessEntity> getProcessByProcessName(@RequestParam String processName) {
-        return Result.succeed(ConsoleContextHolder.getInstances().getProcess(processName));
+        return Result.succeed(authorizedProcess(processName));
     }
 
     @DeleteMapping("/clearProcessLog")
     @ApiOperation("Clear Process")
     @ApiImplicitParam(name = "processName", value = "process name", dataType = "ProcessEntity")
     public Result<Void> clearProcessLog(@RequestParam String processName) {
+        authorizedProcess(processName);
         boolean clearProcessLog = ConsoleContextHolder.getInstances().clearProcessLog(processName);
         if (!clearProcessLog) {
             return Result.failed(Status.PROCESS_CLEAR_LOG_FAILED);
@@ -90,7 +93,33 @@ public class ProcessController {
     @ApiOperation("killProcess ")
     @ApiImplicitParam(name = "processName", value = "process name", dataType = "ProcessEntity")
     public Result<ProcessEntity> stopProcess(@RequestParam String processName) {
+        authorizedProcess(processName);
         ProcessEntity process = ConsoleContextHolder.getInstances().killProcess(processName);
         return Result.succeed(process);
+    }
+
+    private static boolean portalVisible(ProcessEntity process) {
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        return portal == null
+                || (process != null
+                        && portal.getUser().getCurrentTenant() != null
+                        && java.util.Objects.equals(
+                                process.getPortalUserId(),
+                                portal.getUser().getUser().getId())
+                        && java.util.Objects.equals(
+                                process.getPortalTenantId(),
+                                portal.getUser().getCurrentTenant().getId()));
+    }
+
+    private static ProcessEntity authorizedProcess(String name) {
+        if (org.dinky.security.portal.PortalRequestContext.current() != null && !name.matches("[A-Za-z0-9_.:-]{1,160}"))
+            throw new org.dinky.security.portal.PortalFailure(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Invalid process");
+        ProcessEntity process = ConsoleContextHolder.getInstances().getProcess(name);
+        if (!portalVisible(process))
+            throw new org.dinky.security.portal.PortalFailure(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Process access denied");
+        return process;
     }
 }

@@ -59,6 +59,7 @@
         <commons-jexl3>3.2.1</commons-jexl3>
         <commons-lang3.version>3.3.2</commons-lang3.version>
         <dinky.flink.version>1.18</dinky.flink.version>
+        <dinky.skip.frontend>false</dinky.skip.frontend>
         <docker.java.version>3.2.14</docker.java.version>
         <druid-starter>1.2.23</druid-starter>
         <easy.rules.version>4.1.0</easy.rules.version>

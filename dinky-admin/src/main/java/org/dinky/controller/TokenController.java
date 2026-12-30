@@ -59,6 +59,10 @@ import lombok.extern.slf4j.Slf4j;
 @RequestMapping("/api/token")
 @SaCheckLogin
 @RequiredArgsConstructor
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+        name = "security.authentication.type",
+        havingValue = "LOCAL",
+        matchIfMissing = true)
 public class TokenController {
 
     private final TokenService tokenService;

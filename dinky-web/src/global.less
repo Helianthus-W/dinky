@@ -17,7 +17,8 @@
 
 html,
 body,
-#root {
+#root,
+#dinky-root {
   height: 100%;
   margin: 0;
   padding: 0;
@@ -26,6 +27,41 @@ body,
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
     sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+.dinky-micro-app {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+// ProLayout's fixed, pointer-events:none background otherwise paints over the host navigation.
+.dinky-micro-app .ant-pro-layout-bg-list {
+  display: none;
+}
+.dinky-context-bar {
+  flex: none;
+  padding: 5px 12px;
+  border-bottom: 1px solid #eee;
+}
+.dinky-workspace {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+}
+.dinky-micro-app .ant-pro-page-container,
+.dinky-micro-app .page-container {
+  height: 100%;
+  min-height: 0;
+}
+.dinky-micro-app .ant-layout {
+  min-height: 0;
+  height: 100%;
+}
+.dinky-micro-app .ant-pro-layout .ant-pro-layout-content {
+  margin: 0;
+  padding: 0;
 }
 
 // .login-form style --- start ----

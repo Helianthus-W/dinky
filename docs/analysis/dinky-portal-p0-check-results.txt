@@ -1,0 +1,26 @@
+PASS: Real Undertow + Spring MVC + Dinky AppConfig SaInterceptor: login and permission annotations
+PASS: Internal credential absent from HTTP body, response headers and Set-Cookie
+PASS: Client-supplied dinky-token cannot replace Portal identity
+PASS: No valid Portal cookie is rejected before business handler
+PASS: Project selection is validated by HTTP upstream fixture
+PASS: Project 11 edit permission succeeds
+PASS: Same user in project 12 cannot reuse project 11 permissions
+PASS: Same user two sessions remain valid with PORTAL concurrent=true/share=false
+PASS: 32 concurrent requests preserve per-request user/project identity
+PASS: Controller exception is exercised
+PASS: Thread reuse after exceptions has no prior request/user/tenant context
+PASS: Unmodified raw tokenInfo DOES expose internal credential (required endpoint restriction)
+PASS: JSR-356 handshake accepts Cookie identity without URL credential
+PASS: JSR-356 handshake rejects missing/invalid Portal cookie
+PASS: JSR-356 handshake rejects unauthorized project
+PASS: JSR-356 handshake rejects disallowed Origin
+PASS: 12 simultaneous WebSocket handshakes retain separate Principals
+PASS: Revoked Portal fixture is rejected despite existing internal Sa-Token state
+PASS: Even an actual internal token without a Portal cookie cannot authenticate
+PASS: Revoked fixture cannot open a new WebSocket
+PASS: Existing Dinky SaTokenDao deletion invokes business TokenMapper (must split persistence)
+PASS: Prototype uses Dinky's actual custom TokenService DAO
+PASS: Installing Dinky DAO automatically reads persisted tokens via init (must disable in PORTAL)
+PASS: Dinky LOCAL concurrent=false invalidates earlier internal session (PORTAL needs different policy)
+PASS: No request attributes remain on harness thread
+SUMMARY: 25 checks passed; actual Portal/Base positive-session verification NOT RUN.

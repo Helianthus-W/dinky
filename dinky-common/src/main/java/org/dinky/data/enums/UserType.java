@@ -21,6 +21,7 @@ package org.dinky.data.enums;
 
 public enum UserType {
     LDAP(1, "LDAP"),
+    PORTAL(2, "PORTAL"),
     LOCAL(0, "LOCAL");
 
     private final int code;

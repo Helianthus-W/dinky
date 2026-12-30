@@ -24,6 +24,7 @@ import React, { useEffect, useState } from 'react';
 import { WsData, Topic } from '@/models/UseWebSocketModel';
 import { DataStudioState } from '@/pages/DataStudio/model';
 import { formatDate } from '@/pages/DataStudio/FooterContainer/function';
+import { JvmMemory, readJvmMemory } from './jvmMemory';
 
 type ButtonRoute = {
   text: React.ReactNode;
@@ -33,20 +34,15 @@ type ButtonRoute = {
 
 export default (props: { token: GlobalToken; centerContent: DataStudioState['centerContent'] }) => {
   const { token, centerContent } = props;
-  const [memDetailInfo, setMemDetailInfo] = useState('0/0M');
+  const [memory, setMemory] = useState<JvmMemory>();
+  const memDetailInfo = memory?.text || '--/--M';
   const { subscribeTopic } = useModel('UseWebSocketModel', (model: any) => ({
     subscribeTopic: model.subscribeTopic
   }));
 
   useEffect(() => {
     return subscribeTopic(Topic.JVM_INFO, null, (data: WsData) => {
-      const respData = data.data['none-params'];
-      setMemDetailInfo(
-        Number(respData['heapUsed'] / 1024 / 1024).toFixed(0) +
-          '/' +
-          Number(respData['max'] / 1024 / 1024).toFixed(0) +
-          'M'
-      );
+      setMemory(readJvmMemory(data?.data));
     });
   }, []);
   const route: ButtonRoute[] = [
@@ -55,11 +51,7 @@ export default (props: { token: GlobalToken; centerContent: DataStudioState['cen
         <span style={{ backgroundColor: token.colorBgContainer }}>
           <div
             style={{
-              width:
-                (1 -
-                  parseInt(memDetailInfo.split('/')[0]) / parseInt(memDetailInfo.split('/')[1])) *
-                  100 +
-                '%',
+              width: `${memory?.freePercent ?? 0}%`,
               backgroundColor: token.colorFill
             }}
           >

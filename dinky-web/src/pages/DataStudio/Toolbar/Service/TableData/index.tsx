@@ -20,7 +20,8 @@
 import { postAll } from '@/services/api';
 import { l } from '@/utils/intl';
 import { useModel } from '@@/exports';
-import { Modal, Select, Tabs } from 'antd';
+import { Alert, Modal, Select, Tabs } from 'antd';
+import { isPortalMode } from '@/utils/portal';
 import { Tab } from 'rc-tabs/lib/interface.d';
 import React, { memo, useEffect, useState } from 'react';
 import { WsData, Topic } from '@/models/UseWebSocketModel';
@@ -83,7 +84,7 @@ export const DataPage = (props: any) => {
   );
 };
 
-export const TableData = memo((props: { statement?: string }) => {
+const LocalTableData = memo((props: { statement?: string }) => {
   const { statement } = props;
   const [tabItems, setTabItems] = useState<Tab[]>([]);
   const onAdd = async () => {
@@ -133,3 +134,10 @@ export const TableData = memo((props: { statement?: string }) => {
 
   return <Tabs style={{ height: 1000 }} type='editable-card' onEdit={onEdit} items={tabItems} />;
 });
+
+export const TableData = (props: { statement?: string }) =>
+  isPortalMode() ? (
+    <Alert type='info' message='当前暂未开放 Print Table 实时推送。' />
+  ) : (
+    <LocalTableData {...props} />
+  );

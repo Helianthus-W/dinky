@@ -45,5 +45,6 @@ public class TenantContextHolder {
 
     public static void clear() {
         TENANT_CONTEXT.remove();
+        IGNORE_TENANT.remove();
     }
 }

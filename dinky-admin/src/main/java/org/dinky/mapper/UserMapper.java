@@ -33,6 +33,9 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface UserMapper extends SuperMapper<User> {
 
+    @org.apache.ibatis.annotations.Select("SELECT * FROM dinky_user WHERE username = #{account}")
+    java.util.List<User> findPortalAccounts(@Param("account") String account);
+
     Integer queryAdminUserByTenant(@Param("tenantId") Integer tenantId);
 
     Integer recoveryUser(@Param("id") Integer userId);

@@ -1,0 +1,183 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dataops
+---
+apiVersion: v1
+data:
+  DINKY_PORTAL_PERMISSIONS_URL: http://10.200.8.134/dlite-portal/auth/viewMyFunctionTree
+  DINKY_PORTAL_PUBLIC_ORIGIN: http://10.200.8.134
+  DINKY_PORTAL_VALIDATE_URL: http://10.200.8.134/dlite-portal/oauth/token/getUser
+  FLINK_VERSION: "1.20"
+  JVM_OPTS: -Xms512m -Xmx2g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
+  SPRING_DATASOURCE_URL: jdbc:mysql://10.200.8.211:3306/dinky?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&useSSL=false&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+  SPRING_FLYWAY_ENABLED: "false"
+  SPRING_FLYWAY_LOCATIONS: classpath:db/migration/mysql
+  SPRING_PROFILES_ACTIVE: mysql,portal
+  TZ: Asia/Shanghai
+kind: ConfigMap
+metadata:
+  name: dinky-portal-env-2g827m9m56
+  namespace: dataops
+---
+apiVersion: v1
+data:
+  run-portal.sh: |
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    cd /opt/dinky
+    flink_version="${FLINK_VERSION:?Configure FLINK_VERSION}"
+    test -d "/opt/dinky/extends/flink${flink_version}"
+    test -f /opt/dinky/config/application-portal.yml
+    mkdir -p /opt/dinky/state/logs /opt/dinky/state/tmp
+
+    classpath="/opt/dinky:/opt/dinky/lib/*:/opt/dinky/config:/opt/dinky/extends/*:/opt/dinky/customJar/*"
+    classpath="${classpath}:/opt/dinky/extends/flink${flink_version}/dinky/*:/opt/dinky/extends/flink${flink_version}/flink/*:/opt/dinky/extends/flink${flink_version}/*"
+
+    # JVM_OPTS contains trusted operator-controlled JVM flags, never credentials.
+    # exec makes Java PID 1 so Kubernetes SIGTERM reaches Spring graceful shutdown.
+    exec java ${JVM_OPTS:--Xms512m -Xmx2g -XX:+UseG1GC} \
+      -Ddinky.root.path=/opt/dinky/state \
+      -Ddinky.logs.path=/opt/dinky/state/logs \
+      -Ddruid.mysql.usePingMethod=false \
+      -Dlog4j2.isThreadContextMapInheritable=true \
+      -cp "${classpath}" org.dinky.Dinky \
+      --logging.config=file:/opt/dinky/config/log4j2.xml
+kind: ConfigMap
+metadata:
+  name: dinky-portal-files-b9chbbhhg7
+  namespace: dataops
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dinky-portal
+  namespace: dataops
+spec:
+  ports:
+  - name: backend
+    nodePort: 30888
+    port: 80
+    targetPort: backend
+  selector:
+    app: dinky-portal
+  type: NodePort
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dinky-portal-state
+  namespace: dataops
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dinky-portal
+  namespace: dataops
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: dinky-portal
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: dinky-portal
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - /bin/bash
+        - /etc/dinky-portal/run-portal.sh
+        env:
+        - name: SPRING_DATASOURCE_USERNAME
+          valueFrom:
+            secretKeyRef:
+              key: username
+              name: dinky-portal-db
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: password
+              name: dinky-portal-db
+        envFrom:
+        - configMapRef:
+            name: dinky-portal-env-2g827m9m56
+        image: 10.200.8.212:8888/dataops/dinky-backend:REPLACE_WITH_IMAGE_TAG
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          periodSeconds: 20
+          tcpSocket:
+            port: backend
+          timeoutSeconds: 3
+        name: backend
+        ports:
+        - containerPort: 8888
+          name: backend
+        readinessProbe:
+          httpGet:
+            path: /api/auth/mode
+            port: backend
+          periodSeconds: 10
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: "2"
+            memory: 4Gi
+          requests:
+            cpu: 500m
+            memory: 2Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 120
+          httpGet:
+            path: /api/auth/mode
+            port: backend
+          periodSeconds: 5
+          timeoutSeconds: 3
+        volumeMounts:
+        - mountPath: /etc/dinky-portal
+          name: files
+          readOnly: true
+        - mountPath: /opt/dinky/state
+          name: state
+        - mountPath: /opt/dinky/customJar
+          name: state
+          subPath: customJar
+        workingDir: /opt/dinky
+      imagePullSecrets:
+      - name: registry-pull
+      initContainers:
+      - args:
+        - mkdir -p /state/customJar /state/logs /state/tmp /state/resources
+        command:
+        - /bin/sh
+        - -ec
+        image: 10.200.8.212:8888/dataops/dinky-backend:REPLACE_WITH_IMAGE_TAG
+        name: prepare-state
+        volumeMounts:
+        - mountPath: /state
+          name: state
+      terminationGracePeriodSeconds: 90
+      volumes:
+      - configMap:
+          name: dinky-portal-files-b9chbbhhg7
+        name: files
+      - name: state
+        persistentVolumeClaim:
+          claimName: dinky-portal-state

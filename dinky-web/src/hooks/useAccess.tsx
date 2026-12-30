@@ -19,6 +19,7 @@
 
 import { API } from '@/services/data.d';
 import { SysMenu } from '@/types/AuthCenter/data.d';
+import { isPortalMode } from '@/utils/portal';
 import React, { createContext, ReactElement, useContext } from 'react';
 
 /***
@@ -75,7 +76,7 @@ export const AccessContextProvider = ({
   children: React.ReactNode;
   currentUser: Partial<API.CurrentUser | undefined>;
 }) => {
-  const isAdmin = currentUser?.user?.superAdminFlag ?? false;
+  const isAdmin = !isPortalMode() && (currentUser?.user?.superAdminFlag ?? false);
   let blocks: Block[] = [];
   const flatTree = (menus: SysMenu[]) => {
     menus.forEach(({ path, children, name, type }) => {

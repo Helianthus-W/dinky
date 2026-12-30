@@ -30,6 +30,9 @@ public class UserInfoContextHolder {
     private static final Map<Integer, UserDTO> USER_INFO = new ConcurrentHashMap<>();
 
     public static void set(Integer userId, UserDTO userInfo) {
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (portal != null) return;
         USER_INFO.put(userId, userInfo);
     }
 
@@ -38,6 +41,11 @@ public class UserInfoContextHolder {
     }
 
     public static UserDTO get(Integer userId) {
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (portal != null) {
+            return portal.getUser().getUser().getId().equals(userId) ? portal.getUser() : null;
+        }
         return USER_INFO.get(userId);
     }
 

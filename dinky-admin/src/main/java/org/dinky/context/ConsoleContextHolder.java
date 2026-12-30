@@ -176,6 +176,12 @@ public class ConsoleContextHolder {
                 .children(new CopyOnWriteArrayList<>())
                 .threadId(Thread.currentThread().getId())
                 .build();
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (portal != null && portal.getUser().getCurrentTenant() != null) {
+            entity.setPortalUserId(portal.getUser().getUser().getId());
+            entity.setPortalTenantId(portal.getUser().getCurrentTenant().getId());
+        }
         logProcess.put(processName, entity);
         appendLog(processName, null, "Start Process:" + processName, true);
     }

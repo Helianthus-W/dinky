@@ -40,6 +40,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ProcessEntity {
+    private Integer portalUserId;
+    private Integer portalTenantId;
     private String key;
     private String title;
     private StringBuilder log;

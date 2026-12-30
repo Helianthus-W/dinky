@@ -27,10 +27,25 @@ import cn.dev33.satoken.util.SaTokenConsts;
 
 @Configuration
 public class SaTokenConfigure {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.dinky.security.portal.PortalProperties portalProperties;
     // Sa-Token 整合 jwt (Simple 简单模式)
     @Bean
     public StpLogic getStpLogicJwt() {
         //        return new StpLogicJwtForSimple();
-        return new StpLogic(SaTokenConsts.TOKEN_STYLE_RANDOM_32);
+        StpLogic logic = new StpLogic(SaTokenConsts.TOKEN_STYLE_RANDOM_32);
+        if (portalProperties != null && portalProperties.isPortal()) {
+            logic.setConfig(new cn.dev33.satoken.config.SaTokenConfig()
+                    .setTokenName("dinky-token")
+                    .setIsReadCookie(false)
+                    .setIsReadHeader(false)
+                    .setIsReadBody(false)
+                    .setIsWriteHeader(false)
+                    .setIsConcurrent(true)
+                    .setIsShare(false)
+                    .setTimeout(1800)
+                    .setIsLog(false));
+        }
+        return logic;
     }
 }

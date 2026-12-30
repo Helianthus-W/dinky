@@ -1,0 +1,61 @@
+# Include INSIDE the existing DataOps server { ... } block.
+# Copy dist CONTENTS to /opt/datalite/nginx/html/web/dinky/ (no extra dist directory).
+# Assumes host: /opt/datalite/nginx/html/web/main/index.html.
+# Replace BOTH 127.0.0.1:8888 targets with the backend reachable from nginx.
+# Merge existing matching locations instead of defining them twice.
+
+location = /dinky { return 302 /dinky/; }
+location ^~ /dinky/ {
+    alias /opt/datalite/nginx/html/web/dinky/;
+    index index.html;
+    autoindex off;
+    add_header Cache-Control "no-cache" always;
+}
+
+# Render HOST HTML, preserving the original browser route and query.
+location = /realtime {
+    root /opt/datalite/nginx/html/web/main;
+    try_files /index.html =404;
+    add_header Cache-Control "no-cache" always;
+}
+location ^~ /realtime/ {
+    root /opt/datalite/nginx/html/web/main;
+    try_files /index.html =404;
+    add_header Cache-Control "no-cache" always;
+}
+
+location = /dinky-api/api/ws/portal/global {
+    proxy_pass http://127.0.0.1:8888/api/ws/portal/global;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_connect_timeout 10s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+    proxy_buffering off;
+    proxy_cache off;
+}
+location ^~ /dinky-api/ {
+    # Trailing slash strips /dinky-api/ from the upstream request.
+    proxy_pass http://127.0.0.1:8888/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Upgrade "";
+    proxy_set_header Connection "";
+    client_max_body_size 500m;
+    proxy_connect_timeout 10s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+    proxy_buffering off;
+    proxy_cache off;
+}
+# ^~ protects assets from other regex locations; missing assets return 404,
+# never an SPA index. Keep existing host /portal, /static and asset locations.
+# Cookie, X-Dinky-CSRF, X-Dinky-Tenant-Id are forwarded by default.
+# If TLS terminates before nginx, replace $scheme with your EXISTING trusted
+# external-scheme variable (not an unvalidated client header).

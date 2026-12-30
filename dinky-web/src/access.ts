@@ -18,6 +18,7 @@
  */
 
 import { API } from './services/data';
+import { isPortalMode } from '@/utils/portal';
 
 /**
  * @see https://umijs.org/zh-CN/plugins/plugin-access
@@ -27,16 +28,29 @@ export default function access(initialState: { currentUser?: API.CurrentUser } |
   return {
     canAdmin: currentUser && currentUser.user.superAdminFlag,
     canAuth({ path, ...route }: { path: string }) {
-      if (currentUser && currentUser.user.superAdminFlag) {
+      if (
+        isPortalMode() &&
+        ['/auth/token', '/auth/role', '/auth/menu', '/account'].some((blocked) =>
+          path.startsWith(blocked)
+        )
+      )
+        return false;
+      if (!isPortalMode() && currentUser && currentUser.user.superAdminFlag) {
         return true;
       }
+
+      if (currentUser && ['/', '/redirect'].includes(path)) return true;
 
       //TODO根据path判断应用、目录、菜单、按钮，判断返回true,false
       //TODOpath可以是window.location.href、key
 
-      return currentUser?.menuList?.some?.(
-        (item) => item?.path?.startsWith(path) || item?.path?.endsWith(path)
-      );
+      const permitted = (menus: any[]): boolean =>
+        menus?.some(
+          (item) =>
+            (item.type !== 'F' && (item.path === path || item.path?.startsWith(path + '/'))) ||
+            permitted(item.children || [])
+        );
+      return permitted(currentUser?.menuList || []);
     }
   };
 }

@@ -1,0 +1,19 @@
+# Opt-in only: append portal to the existing database profile.
+# Example: --spring.profiles.active=postgresql,portal
+security:
+  authentication:
+    type: PORTAL
+    portal:
+      validate-url: ${DINKY_PORTAL_VALIDATE_URL}
+      permissions-url: ${DINKY_PORTAL_PERMISSIONS_URL}
+      permission-system-code: ${DINKY_PORTAL_PERMISSION_SYSTEM_CODE:dlite}
+      public-origin: ${DINKY_PORTAL_PUBLIC_ORIGIN}
+      login-entry: /portal
+      logout-url: /dlite-portal/portal/portal-logout
+      cookie-name: dlite_login_token
+      alternate-cookie-name: lvfa_token
+      connect-timeout-ms: 3000
+      read-timeout-ms: 5000
+      cache-ttl-seconds: 30
+      cache-max-entries: 10000
+      connection-recheck-seconds: 15

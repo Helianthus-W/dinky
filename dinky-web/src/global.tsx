@@ -39,7 +39,7 @@ const clearCache = () => {
 };
 
 // if pwa is true
-if (pwa) {
+if (pwa && !(window as any).__POWERED_BY_QIANKUN__) {
   // Notify user if offline now
   window.addEventListener('sw.offline', () => {
     message.warning(l('app.pwa.offline'));
@@ -92,7 +92,7 @@ if (pwa) {
       onClose: async () => null
     });
   });
-} else if ('serviceWorker' in navigator && isHttps) {
+} else if (!(window as any).__POWERED_BY_QIANKUN__ && 'serviceWorker' in navigator && isHttps) {
   // unregister service worker
   const { serviceWorker } = navigator;
   if (serviceWorker.getRegistrations) {

@@ -1,5 +1,9 @@
 # Dinky 接入 DataOps：登录认证与鉴权源码分析
 
+后续开发设计见 [Dinky PORTAL 模式开发方案](dinky-portal-mode-development-plan.md)。该方案参考海豚 PORTAL 模式进一步收敛认证边界，开发时以其决策为准。
+
+当前范围已更新为v0.3 MVP：Dinky作为基座能力，账号生命周期归基座；按稳定登录账号复用或自动创建本地业务用户，两侧不新增身份表或变更表结构。保留Dinky原生租户/成员/角色、复用基座已有iframe，Base项目与权限映射延后。下文保留原始可行性分析，实施范围以开发方案为准。
+
 分析日期：2026-12-28。范围：本地 `D:/workspaces/code/dinky` 与 `D:/workspaces/code/dataops` 当前源码。Dinky 为 `1.3.0-SNAPSHOT`，HEAD 为 `19ff7c522`；分析包含当前工作区内容，并非线上部署版本审计。
 
 ## 1. 建议结论

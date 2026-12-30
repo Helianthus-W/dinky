@@ -30,7 +30,8 @@ import { GitProject } from '@/types/RegCenter/data.d';
 import { InitGitBuildStepsState } from '@/types/RegCenter/init.d';
 import { GitBuildStepsState } from '@/types/RegCenter/state.d';
 import { l } from '@/utils/intl';
-import { Button, Modal } from 'antd';
+import { Alert, Button, Modal } from 'antd';
+import { isPortalMode } from '@/utils/portal';
 import React, { useEffect, useState } from 'react';
 
 /**
@@ -45,7 +46,7 @@ type BuildStepsProps = {
   values: Partial<GitProject>;
 };
 
-export const BuildSteps: React.FC<BuildStepsProps> = (props) => {
+const LocalBuildSteps: React.FC<BuildStepsProps> = (props) => {
   /**
    * extract props
    */
@@ -261,3 +262,20 @@ export const BuildSteps: React.FC<BuildStepsProps> = (props) => {
     </Modal>
   );
 };
+
+export const BuildSteps: React.FC<BuildStepsProps> = (props) =>
+  isPortalMode() ? (
+    <Modal
+      title={props.title}
+      open
+      onCancel={() => props.onOk()}
+      footer={<Button onClick={() => props.onOk()}>关闭</Button>}
+    >
+      <Alert
+        type='info'
+        message='当前暂未开放 Git 构建实时日志，请稍后刷新项目列表查看构建状态。'
+      />
+    </Modal>
+  ) : (
+    <LocalBuildSteps {...props} />
+  );

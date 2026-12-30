@@ -18,9 +18,17 @@
  */
 
 import { redirectToLogin } from '@/pages/Other/Login/function';
+import {
+  apiUrl,
+  isPortalMode,
+  portalAuthenticationRequired,
+  portalCsrf,
+  portalTenant
+} from '@/utils/portal';
 import { ENABLE_MODEL_TIP } from '@/services/constants';
 import { getValueFromLocalStorage } from '@/utils/function';
 import { l } from '@/utils/intl';
+import { isMicroApp, mountSignal } from '@/utils/microApp';
 import { ErrorNotification, WarningNotification } from '@/utils/messages';
 import type { RequestOptions } from '@@/plugin-request/request';
 import type { RequestConfig } from '@umijs/max';
@@ -89,6 +97,7 @@ export const errorConfig: RequestConfig = {
     },
     // Error reception and handling
     errorHandler: (error: any, opts: any) => {
+      if (error?.code === 'ERR_CANCELED' || error?.name === 'AbortError') return;
       if (opts?.skipErrorHandler) throw error;
 
       function processNotification(error: any, isEnableTips: string = 'false') {
@@ -107,8 +116,16 @@ export const errorConfig: RequestConfig = {
         //The request was successfully sent and the server also responded with a status code, but the status code exceeded the range of 2xx
         //Authentication error, redirect to login page
         if (error.response.status === ErrorCode.UNAUTHORIZED) {
+          if (isPortalMode()) {
+            portalAuthenticationRequired();
+            return;
+          }
           redirectToLogin(error.message);
         } else if (error.response.status === ErrorCode.SERVER_ERROR) {
+          if (isPortalMode()) {
+            processNotification(error);
+            return;
+          }
           processNotification(error);
           //Note: when the server is not available or the network is disconnected, redirect to login page
           redirectToLogin(error.message);
@@ -130,6 +147,21 @@ export const errorConfig: RequestConfig = {
     (config: RequestOptions) => {
       // Intercept request configuration for personalized processing.
       const url = config?.url;
+      if (isPortalMode() && url && /^(\.\/|\/)?(api|openapi)\//.test(url)) {
+        return {
+          ...config,
+          signal: isMicroApp() ? mountSignal() : config.signal,
+          // Axios combines even root-relative URLs with the configured baseURL ('.').
+          // Resolve API paths independently from the host's browser route.
+          baseURL: window.location.origin,
+          url: apiUrl(url),
+          headers: {
+            ...config.headers,
+            'X-Dinky-Tenant-Id': portalTenant(),
+            'X-Dinky-CSRF': portalCsrf()
+          }
+        };
+      }
       return { ...config, url };
     }
   ],

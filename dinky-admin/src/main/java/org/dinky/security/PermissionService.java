@@ -54,6 +54,19 @@ public class PermissionService implements StpInterface {
      */
     @Override
     public List<String> getPermissionList(Object userId, String loginType) {
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (portal != null) {
+            if (!portal.getUser().getUser().getId().toString().equals(userId.toString()))
+                return java.util.Collections.emptyList();
+            if (org.dinky.security.portal.PortalConfigAuthorization.isBaseAdministrator(portal.getUser()))
+                return java.util.Collections.singletonList(BaseConstant.ALL_PERMISSION);
+            return portal.getUser().getMenuList().stream()
+                    .map(org.dinky.data.model.rbac.Menu::getPerms)
+                    .filter(java.util.Objects::nonNull)
+                    .distinct()
+                    .collect(java.util.stream.Collectors.toList());
+        }
         Preconditions.checkArgument(userId != null);
         int userIdNum = Integer.parseInt(userId.toString());
         Set<String> perms = new HashSet<String>();
@@ -82,6 +95,15 @@ public class PermissionService implements StpInterface {
      */
     @Override
     public List<String> getRoleList(Object userId, String loginType) {
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (portal != null) {
+            if (!portal.getUser().getUser().getId().toString().equals(userId.toString()))
+                return java.util.Collections.emptyList();
+            return portal.getUser().getRoleList().stream()
+                    .map(org.dinky.data.model.rbac.Role::getRoleCode)
+                    .collect(java.util.stream.Collectors.toList());
+        }
         Preconditions.checkArgument(userId != null);
         Set<String> roles =
                 new HashSet<String>(roleService.selectRolePermissionByUserId(Integer.valueOf(userId.toString())));

@@ -24,6 +24,7 @@ import RestartForm from '@/pages/DevOps/JobDetail/JobOperator/components/Restart
 import { API_CONSTANTS } from '@/services/endpoints';
 import { Jobs } from '@/types/DevOps/data';
 import { l } from '@/utils/intl';
+import { isPortalMode } from '@/utils/portal';
 import { EllipsisOutlined, RedoOutlined } from '@ant-design/icons';
 import { Button, Dropdown, message, Modal, Space } from 'antd';
 
@@ -74,7 +75,13 @@ const JobOperator = (props: OperatorType) => {
       <EditJobInstanceForm jobDetail={jobDetail} refeshJob={refesh} />
       <Button icon={<RedoOutlined />} onClick={() => refesh(true)} />
 
-      <Button key='flinkwebui' href={webUri} target={'_blank'}>
+      <Button
+        key='flinkwebui'
+        disabled={isPortalMode()}
+        title={isPortalMode() ? '当前暂未开放 Flink WebUI 代理' : undefined}
+        href={isPortalMode() ? undefined : webUri}
+        target={'_blank'}
+      >
         FlinkWebUI
       </Button>
 

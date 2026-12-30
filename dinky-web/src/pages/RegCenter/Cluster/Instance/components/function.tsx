@@ -21,6 +21,7 @@ import { RUN_MODE } from '@/services/constants';
 import { API_CONSTANTS } from '@/services/endpoints';
 import { Cluster } from '@/types/RegCenter/data';
 import { l } from '@/utils/intl';
+import { isPortalMode } from '@/utils/portal';
 import { Typography } from 'antd';
 import { RuleObject } from 'rc-field-form/es/interface';
 
@@ -51,6 +52,10 @@ export const validatorJMHAAddress = (rule: RuleObject, value = '') => {
  * @param record
  */
 export const renderWebUiRedirect = (record: Cluster.Instance) => {
+  if (isPortalMode())
+    return (
+      <Text title='当前暂未开放 Flink WebUI 代理'>{record.jobManagerHost || record.hosts}</Text>
+    );
   if (
     record.status &&
     (record.type === RUN_MODE.YARN_SESSION ||

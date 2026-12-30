@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dataops
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  - name: dinky-portal-env
+    literals:
+      - SPRING_PROFILES_ACTIVE=mysql,portal
+      - SPRING_FLYWAY_LOCATIONS=classpath:db/migration/mysql
+      # Existing, initialized and version-matched database is required by default.
+      - SPRING_FLYWAY_ENABLED=false
+      - SPRING_DATASOURCE_URL=jdbc:mysql://10.200.8.211:3306/dinky?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&useSSL=false&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      - DINKY_PORTAL_VALIDATE_URL=http://10.200.8.134/dlite-portal/oauth/token/getUser
+      - DINKY_PORTAL_PERMISSIONS_URL=http://10.200.8.134/dlite-portal/auth/viewMyFunctionTree
+      - DINKY_PORTAL_PERMISSION_SYSTEM_CODE=dlite
+      - DINKY_PORTAL_PUBLIC_ORIGIN=http://10.200.8.134
+      - FLINK_VERSION=1.20
+      - JVM_OPTS=-Xms512m -Xmx2g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError
+      - TZ=Asia/Shanghai
+  - name: dinky-portal-files
+    files:
+      - run-portal.sh
+images:
+  - name: dinky-portal-backend
+    newName: 10.200.8.212:8888/dataops/dinky-backend
+    newTag: portal-20261230-160318-flink1.20-java11

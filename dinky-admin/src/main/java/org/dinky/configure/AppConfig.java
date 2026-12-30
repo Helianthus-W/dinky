@@ -90,7 +90,8 @@ public class AppConfig implements WebMvcConfigurer {
 
         registry.addInterceptor(new TenantInterceptor())
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/login", "/api/sysConfig/getNeededCfg", "/api/sysConfig/setInitConfig")
+                .excludePathPatterns(
+                        "/api/login", "/api/auth/mode", "/api/sysConfig/getNeededCfg", "/api/sysConfig/setInitConfig")
                 .addPathPatterns("/api/alertGroup/**")
                 .addPathPatterns("/api/alertHistory/**")
                 .addPathPatterns("/api/alertInstance/**")

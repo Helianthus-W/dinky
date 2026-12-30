@@ -53,6 +53,7 @@ public class TenantInterceptor implements AsyncHandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, @NotNull HttpServletResponse response, @NotNull Object handler)
             throws Exception {
+        if (org.dinky.security.portal.PortalRequestContext.current() != null) return true;
         boolean isPass = false;
         Cookie[] cookies = request.getCookies();
         Opt<String> token = Opt.empty();

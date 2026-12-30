@@ -18,6 +18,8 @@
  */
 
 import React, { useRef, useState } from 'react';
+import { isPortalMode } from '@/utils/portal';
+import { Alert } from 'antd';
 import { Tabs } from 'antd';
 import TerminalTab from '@/pages/DataStudio/Toolbar/FlinkSqlClient/Terminal';
 type TargetKey = React.MouseEvent | React.KeyboardEvent | string;
@@ -31,6 +33,10 @@ export default () => {
   const [activeKey, setActiveKey] = useState<string>('');
   const [items, setItems] = useState<TabItem[]>([]);
   const newTabIndex = useRef(0);
+  if (isPortalMode())
+    return (
+      <Alert type='info' message='PORTAL MVP 暂未开放 SQL Gateway 终端，请使用数据开发作业功能。' />
+    );
 
   const onChange = (newActiveKey: string) => {
     setActiveKey(newActiveKey);

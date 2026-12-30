@@ -24,7 +24,8 @@ import { getMetricsData } from '@/pages/DevOps/JobDetail/srvice';
 import { ChartData } from '@/pages/Metrics/JobMetricsList/data';
 import { MetricsDataType } from '@/pages/Metrics/Server/data';
 import { Jobs } from '@/types/DevOps/data';
-import { Empty, Row, Spin } from 'antd';
+import { Alert, Empty, Row, Spin } from 'antd';
+import { isPortalMode } from '@/utils/portal';
 import React, { useEffect, useState } from 'react';
 import { useModel } from 'umi';
 import ListPagination from '@/components/Flink/ListPagination';
@@ -158,4 +159,9 @@ const JobChart = (props: JobChartProps) => {
   );
 };
 
-export default JobChart;
+export default (props: JobChartProps) =>
+  isPortalMode() && props.timeRange.isReal ? (
+    <Alert type='info' message='当前暂未开放实时指标推送，请切换历史时间范围查询。' />
+  ) : (
+    <JobChart {...props} />
+  );

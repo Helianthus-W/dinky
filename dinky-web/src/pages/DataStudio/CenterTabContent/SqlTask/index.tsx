@@ -18,7 +18,7 @@
  */
 
 import { CenterTab, DataStudioState } from '@/pages/DataStudio/model';
-import { Button, Col, Divider, Flex, Row, Skeleton, TabsProps } from 'antd';
+import { Alert, Button, Col, Divider, Flex, Row, Skeleton, TabsProps } from 'antd';
 import '../index.less';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { registerEditorKeyBindingAndAction } from '@/utils/function';
@@ -113,7 +113,7 @@ import {
 import PushDolphin from '@/pages/DataStudio/CenterTabContent/SqlTask/PushDolphin';
 import ApprovalModal from '@/pages/AuthCenter/Approval/components/ApprovalModal';
 import { OperationType } from '@/types/AuthCenter/data.d';
-import { getAllConfig } from '@/pages/Metrics/service';
+import { getData } from '@/services/api';
 
 export type FlinkSqlProps = {
   showDesc: boolean;
@@ -152,6 +152,7 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
   const [selectRightToolbar, setSelectRightToolbar] = useState<string | undefined>(undefined);
 
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState('');
   // sql转换form
   const [sqlForm, setSqlForm] = useState<SqlConvertForm>({
     enable: false
@@ -241,58 +242,71 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
   }, [sqlForm.enable, currentState.statement]);
 
   useAsyncEffect(async () => {
-    const taskDetail = await getTaskDetails(params.taskId);
-    if (taskDetail) {
-      const statement = params.statement ?? taskDetail.statement;
-      const newParams = { ...taskDetail, taskId: params.taskId, statement, mockSinkFunction: true };
-      if (taskDetail.dialect.toLowerCase() === DIALECT.FLINKJAR) {
-        const sqlConvertForm = await flinkJarSqlConvertForm(taskDetail.statement);
-        setSqlForm({ enable: true, ...sqlConvertForm });
-        setCurrentState({
-          ...newParams,
-          statement: sqlConvertForm?.initSqlStatement ?? ''
-        });
-        setOriginStatementValue(sqlConvertForm?.initSqlStatement ?? '');
-        updateCenterTab({ ...props.tabData, params: newParams });
-        if (params?.statement && params?.statement !== sqlConvertForm?.initSqlStatement) {
-          setDiff([
-            { key: 'statement', server: sqlConvertForm?.initSqlStatement, cache: params.statement }
-          ]);
-          setOpenDiffModal(true);
-          updateCenterTab({
-            ...props.tabData,
-            isUpdate: true,
-            params: { ...newParams }
+    try {
+      const taskDetail = await getTaskDetails(params.taskId);
+      if (!taskDetail) throw new Error('作业详情加载失败，请重新打开作业');
+      if (taskDetail) {
+        const statement = params.statement ?? taskDetail.statement;
+        const newParams = {
+          ...taskDetail,
+          taskId: params.taskId,
+          statement,
+          mockSinkFunction: true
+        };
+        if (taskDetail.dialect.toLowerCase() === DIALECT.FLINKJAR) {
+          const sqlConvertForm = await flinkJarSqlConvertForm(taskDetail.statement);
+          setSqlForm({ enable: true, ...sqlConvertForm });
+          setCurrentState({
+            ...newParams,
+            statement: sqlConvertForm?.initSqlStatement ?? ''
           });
-        }
-      } else {
-        setOriginStatementValue(statement);
-        // @ts-ignore
-        setCurrentState(newParams);
-        updateCenterTab({ ...props.tabData, params: newParams });
-        if (params?.statement && params?.statement !== taskDetail.statement) {
-          setDiff([{ key: 'statement', server: taskDetail.statement, cache: params.statement }]);
-          setOpenDiffModal(true);
-          updateCenterTab({
-            ...props.tabData,
-            isUpdate: true,
-            params: { ...newParams }
-          });
+          setOriginStatementValue(sqlConvertForm?.initSqlStatement ?? '');
+          updateCenterTab({ ...props.tabData, params: newParams });
+          if (params?.statement && params?.statement !== sqlConvertForm?.initSqlStatement) {
+            setDiff([
+              {
+                key: 'statement',
+                server: sqlConvertForm?.initSqlStatement,
+                cache: params.statement
+              }
+            ]);
+            setOpenDiffModal(true);
+            updateCenterTab({
+              ...props.tabData,
+              isUpdate: true,
+              params: { ...newParams }
+            });
+          }
+        } else {
+          setOriginStatementValue(statement);
+          // @ts-ignore
+          setCurrentState(newParams);
+          updateCenterTab({ ...props.tabData, params: newParams });
+          if (params?.statement && params?.statement !== taskDetail.statement) {
+            setDiff([{ key: 'statement', server: taskDetail.statement, cache: params.statement }]);
+            setOpenDiffModal(true);
+            updateCenterTab({
+              ...props.tabData,
+              isUpdate: true,
+              params: { ...newParams }
+            });
+          }
         }
       }
-    }
-    // check approval config
-    const allConfig = await getAllConfig();
-    for (const config of allConfig.data.approval) {
-      if (config.key === 'sys.approval.settings.enableTaskSubmitReview') {
-        if (config.value) {
-          // show approval submit button
-          setApprovalState((prevState) => ({ ...prevState, enableApproval: true }));
-        }
+      // check approval config
+      const runtime = await getData('/api/sysConfig/getEditorRuntime');
+      if (!runtime.success || typeof runtime.data?.enableTaskSubmitReview !== 'boolean') {
+        throw new Error('作业审批状态加载失败，请重新打开作业');
       }
+      setApprovalState((prevState) => ({
+        ...prevState,
+        enableApproval: runtime.data.enableTaskSubmitReview
+      }));
+    } catch (error: any) {
+      setLoadError(error?.message || '作业加载失败，请重新打开作业');
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -687,7 +701,7 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
       { taskId: currentState.taskId }
     );
     if (dataByParams) {
-      window.open(`/#/devops/job-detail?id=${dataByParams?.id}`);
+      window.open(`${window.location.pathname}#/devops/job-detail?id=${dataByParams?.id}`);
     }
   }, [currentState.taskId]);
 
@@ -817,6 +831,7 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
   const handleApprovalModalOpenChange = (open: boolean) => {
     setApprovalState((prevState) => ({ ...prevState, openSubmitModal: open }));
   };
+  if (loadError) return <Alert type='error' showIcon message={loadError} />;
   return (
     <Skeleton
       loading={loading}

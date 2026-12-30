@@ -106,7 +106,6 @@ public class UserServiceImpl extends SuperServiceImpl<UserMapper, User> implemen
     private final RoleMenuService roleMenuService;
 
     private final MenuService menuService;
-    private final TokenService tokenService;
     private final TokenMapper tokenMapper;
 
     private final ReentrantLock lock = new ReentrantLock();
@@ -258,6 +257,9 @@ public class UserServiceImpl extends SuperServiceImpl<UserMapper, User> implemen
         }
 
         String userPassword = user.getPassword();
+        if (user.getUserType() == UserType.PORTAL.getCode()) {
+            throw new AuthException(Status.USER_NAME_PASSWD_ERROR);
+        }
         // Check if the provided password is null
         if (Asserts.isNullString(loginDTO.getPassword())) {
             loginLogService.saveLoginLog(user, Status.LOGIN_PASSWORD_NOT_NULL);
@@ -421,6 +423,9 @@ public class UserServiceImpl extends SuperServiceImpl<UserMapper, User> implemen
 
     @Override
     public List<Role> getCurrentRole() {
+        org.dinky.security.portal.PortalRequestContext portal =
+                org.dinky.security.portal.PortalRequestContext.current();
+        if (portal != null) return portal.getUser().getRoleList();
         if (StpUtil.isLogin()) {
             return roleService.getRoleByUserId(StpUtil.getLoginIdAsInt());
         }

@@ -18,6 +18,7 @@
  */
 
 import { AssignBtn } from '@/components/CallBackButton/AssignBtn';
+import { isPortalMode } from '@/utils/portal';
 import { CreateBtn } from '@/components/CallBackButton/CreateBtn';
 import { EditBtn } from '@/components/CallBackButton/EditBtn';
 import { EnableSwitchBtn } from '@/components/CallBackButton/EnableSwitchBtn';
@@ -251,7 +252,9 @@ const UserProTable = () => {
       fixed: 'right',
       render: (_: any, record: UserBaseInfo.User) => [
         <Authorized key={`${record.id}_edit_auth`} path={PermissionConstants.AUTH_USER_EDIT}>
-          <EditBtn key={`${record.id}_edit`} onClick={() => handleEditVisible(record)} />
+          {!isPortalMode() ? (
+            <EditBtn key={`${record.id}_edit`} onClick={() => handleEditVisible(record)} />
+          ) : null}
         </Authorized>,
         <Authorized
           key={`${record.id}_assign_auth`}
@@ -268,7 +271,7 @@ const UserProTable = () => {
           path={PermissionConstants.AUTH_USER_CHANGE_PASSWORD}
         >
           <>
-            {record.userType === UserType.LOCAL && (
+            {!isPortalMode() && record.userType === UserType.LOCAL && (
               <Button
                 className={'options-button'}
                 key={`${record.id}_change`}
@@ -283,7 +286,7 @@ const UserProTable = () => {
         </Authorized>,
         <Authorized key={`${record.id}_delete_auth`} path={PermissionConstants.AUTH_USER_DELETE}>
           <>
-            {access.isAdmin && !record.isDelete && !record.superAdminFlag && (
+            {!isPortalMode() && access.isAdmin && !record.isDelete && !record.superAdminFlag && (
               <PopconfirmDeleteBtn
                 key={`${record.id}_delete`}
                 onClick={() => handleDeleteUser(record)}
@@ -297,7 +300,7 @@ const UserProTable = () => {
           path={PermissionConstants.AUTH_USER_RECOVERY}
         >
           <>
-            {access.isAdmin && record.isDelete && (
+            {!isPortalMode() && access.isAdmin && record.isDelete && (
               <Popconfirm
                 placement='topRight'
                 title={l('button.recovery')}
@@ -316,7 +319,7 @@ const UserProTable = () => {
           path={PermissionConstants.AUTH_USER_RESET_PASSWORD}
         >
           <>
-            {access.isAdmin && (
+            {!isPortalMode() && access.isAdmin && (
               <Popconfirm
                 placement='topRight'
                 title={l('button.reset')}
@@ -349,14 +352,18 @@ const UserProTable = () => {
         headerTitle={l('user.manager')}
         actionRef={actionRef}
         loading={userState.loading}
-        toolBarRender={() => [
-          <Authorized key={`CreateUser`} path={PermissionConstants.AUTH_USER_ADD}>
-            <CreateBtn
-              key={'CreateUser'}
-              onClick={() => setUserState((prevState) => ({ ...prevState, addedOpen: true }))}
-            />
-          </Authorized>
-        ]}
+        toolBarRender={() =>
+          isPortalMode()
+            ? []
+            : [
+                <Authorized key={`CreateUser`} path={PermissionConstants.AUTH_USER_ADD}>
+                  <CreateBtn
+                    key={'CreateUser'}
+                    onClick={() => setUserState((prevState) => ({ ...prevState, addedOpen: true }))}
+                  />
+                </Authorized>
+              ]
+        }
         request={(params, sorter, filter: any) =>
           queryList(API_CONSTANTS.USER, {
             ...params,

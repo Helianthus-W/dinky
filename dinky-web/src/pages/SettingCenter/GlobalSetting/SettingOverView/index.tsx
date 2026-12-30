@@ -18,6 +18,7 @@
  */
 
 import FadeIn from '@/components/Animation/FadeIn';
+import { isPortalMode } from '@/utils/portal';
 import {
   DinkyIcon,
   DSIcon,
@@ -273,7 +274,9 @@ const SettingOverView = () => {
           animated: true,
           onChange: (key: any) => setActiveKey(key),
           items: renderDataTag().filter(
-            (menu) => !menu.path || !!AuthorizedObject({ path: menu.path, children: menu, access })
+            (menu) =>
+              !(isPortalMode() && menu.key === SettingConfigKeyEnum.LDAP) &&
+              (!menu.path || !!AuthorizedObject({ path: menu.path, children: menu, access }))
           )
         }}
       />

@@ -18,6 +18,7 @@
  */
 
 import ChooseModal from '@/pages/Other/Login/ChooseModal';
+import { isPortalMode } from '@/utils/portal';
 import { gotoRedirectUrl, initSomeThing, redirectToLogin } from '@/pages/Other/Login/function';
 import LangSwitch from '@/pages/Other/Login/LangSwitch';
 import { chooseTenantSubmit, login, queryDataByParams } from '@/services/BusinessCrud';
@@ -35,7 +36,7 @@ import HelmetTitle from './HelmetTitle';
 import LoginForm from './LoginForm';
 import { TOKEN_KEY } from '@/services/constants';
 
-const Login: React.FC = () => {
+const LocalLogin: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const { initialState, setInitialState } = useModel('@@initialState');
   const [tenantVisible, handleTenantVisible] = useState<boolean>(false);
@@ -199,6 +200,13 @@ const Login: React.FC = () => {
       />
     </div>
   );
+};
+
+const Login: React.FC = () => {
+  useEffect(() => {
+    if (isPortalMode()) window.location.hash = '#/';
+  }, []);
+  return isPortalMode() ? null : <LocalLogin />;
 };
 
 export default Login;

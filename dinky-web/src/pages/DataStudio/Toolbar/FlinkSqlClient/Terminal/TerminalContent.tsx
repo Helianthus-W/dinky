@@ -18,6 +18,7 @@
  */
 
 import React, { useEffect } from 'react';
+import { isPortalMode } from '@/utils/portal';
 import {
   AsciiCode,
   HEART_TIMEOUT,
@@ -67,6 +68,10 @@ const TerminalContent: React.FC<TermProps> = (props) => {
   };
 
   const connectWs = (term: Terminal) => {
+    if (isPortalMode()) {
+      term.writeln('PORTAL 模式暂未开放 SQL Gateway 终端。');
+      return;
+    }
     const termCols = term.cols;
     const termRows = term.rows;
 

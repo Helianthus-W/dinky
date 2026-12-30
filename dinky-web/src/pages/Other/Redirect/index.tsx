@@ -19,6 +19,7 @@
 
 import { SysMenu } from '@/types/AuthCenter/data';
 import { Navigate, useModel } from 'umi';
+import { isPortalMode } from '@/utils/portal';
 
 const Redirect = () => {
   const { initialState, _ } = useModel('@@initialState');
@@ -26,13 +27,13 @@ const Redirect = () => {
   const filterMenus = (menus: SysMenu[]) => {
     return menus?.filter((menu) => menu.type !== 'F');
   };
-  let extraRoutes = filterMenus(initialState?.currentUser?.menuList);
+  let extraRoutes = filterMenus(initialState?.currentUser?.menuList) || [];
 
-  if (initialState?.currentUser?.user?.superAdminFlag) {
+  if (!isPortalMode() && initialState?.currentUser?.user?.superAdminFlag) {
     return <Navigate to='/datastudio' />;
   }
 
-  return <Navigate to={extraRoutes[0]?.path} />;
+  return extraRoutes.length ? <Navigate to={extraRoutes[0].path} /> : null;
 };
 
 export default Redirect;

@@ -18,6 +18,7 @@
  */
 
 import { l } from '@/utils/intl';
+import { errorMessageText } from '@/utils/errorMessage';
 import { ErrorModelWithCode } from '@/utils/modals';
 import { InfoCircleOutlined } from '@ant-design/icons';
 import { Button, message, notification, Typography } from 'antd';
@@ -40,10 +41,11 @@ const AsyncDuration = 1;
  *                  This parameter is optional, and if no value is provided, it defaults to a default duration.
  */
 export const ErrorNotification = (
-  description: string,
+  description: unknown,
   message = l('global.error'),
   duration: number | null = defaultDuration
 ) => {
+  const descriptionText = errorMessageText(description, l('app.request.failed'));
   /** The title of the notification, with an icon and the provided message. */
   const title = (
     <div style={{ display: 'flex' }}>
@@ -56,8 +58,8 @@ export const ErrorNotification = (
    * if the error message is longer than 40 characters, click it will create a Modal to show more information detail
    */
   const moreBtn =
-    description.length > 40 ? (
-      <Button type='primary' danger onClick={() => ErrorModelWithCode(title, description)}>
+    descriptionText.length > 40 ? (
+      <Button type='primary' danger onClick={() => ErrorModelWithCode(title, descriptionText)}>
         {l('global.notification.full-error')}
       </Button>
     ) : (
@@ -73,7 +75,7 @@ export const ErrorNotification = (
      * The short error message to display in the notification.
      * if the error message is longer than 40 characters,Parts beyond the length are hidden
      */
-    description: <Paragraph ellipsis={{ rows: 2 }}>{description}</Paragraph>,
+    description: <Paragraph ellipsis={{ rows: 2 }}>{descriptionText}</Paragraph>,
     duration: duration,
     btn: moreBtn
   });
@@ -185,8 +187,8 @@ export const InfoMessageAsync = async (content: string, duration = AsyncDuration
  * @param duration {@link defaultDuration}
  * @constructor
  */
-export const ErrorMessage = (content: string, duration = defaultDuration) =>
-  message.error(content, duration);
+export const ErrorMessage = (content: unknown, duration = defaultDuration) =>
+  message.error(errorMessageText(content, l('app.request.failed')), duration);
 
 /**
  *  message handler error async
@@ -194,8 +196,8 @@ export const ErrorMessage = (content: string, duration = defaultDuration) =>
  * @param duration {@link AsyncDuration}
  * @constructor
  */
-export const ErrorMessageAsync = async (content: string, duration = AsyncDuration) =>
-  await message.error(content, duration);
+export const ErrorMessageAsync = async (content: unknown, duration = AsyncDuration) =>
+  await message.error(errorMessageText(content, l('app.request.failed')), duration);
 
 // ------------------------------- About Message Warning -------------------------------
 

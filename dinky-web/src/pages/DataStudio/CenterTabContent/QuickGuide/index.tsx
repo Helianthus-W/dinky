@@ -18,6 +18,7 @@
  */
 
 import { l } from '@/utils/intl';
+import { isPortalMode } from '@/utils/portal';
 import { Link } from '@umijs/max';
 import { Divider, Typography } from 'antd';
 import { Fragment } from 'react';
@@ -27,27 +28,29 @@ const { Title, Paragraph } = Typography;
 
 const QuickGuide = () => {
   const buildQuickGuide = () => {
-    return QUICK_GUIDE.map((item, index) => {
-      return (
-        <Fragment key={index}>
-          {index % 5 === 0 ? (
-            <>
-              <Divider plain orientationMargin={0} />
-              <Link to={item.link} key={item.key}>
-                {item.label}
-              </Link>
-            </>
-          ) : (
-            <>
-              <Divider type='vertical' />
-              <Link to={item.link} key={item.key}>
-                {item.label}
-              </Link>
-            </>
-          )}
-        </Fragment>
-      );
-    });
+    return QUICK_GUIDE.filter((item) => !isPortalMode() || !item.link.startsWith('/account')).map(
+      (item, index) => {
+        return (
+          <Fragment key={index}>
+            {index % 5 === 0 ? (
+              <>
+                <Divider plain orientationMargin={0} />
+                <Link to={item.link} key={item.key}>
+                  {item.label}
+                </Link>
+              </>
+            ) : (
+              <>
+                <Divider type='vertical' />
+                <Link to={item.link} key={item.key}>
+                  {item.label}
+                </Link>
+              </>
+            )}
+          </Fragment>
+        );
+      }
+    );
   };
 
   return (

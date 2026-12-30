@@ -1,0 +1,84 @@
+{
+  "code": "000000",
+  "data": {
+    "version": "1.0",
+    "showAbout": true,
+    "showHelp": true,
+    "logoStyle": {
+      "width": "300px"
+    },
+    "logoImgStyle": {
+      "height": "36px"
+    },
+    "productType": 1,
+    "product": "dlite",
+    "defaultPro": "dlite-integro",
+    "apps": [
+      {
+        "name": "dlite",
+        "entry": "http://localhost:7082",
+        "container": "#app-container",
+        "activeRule": "/dlite"
+      },
+      {
+        "name": "integro",
+        "entry": "http://localhost:7087",
+        "container": "#app-container",
+        "activeRule": "/integro"
+      },
+      {
+        "name": "safety",
+        "entry": "http://localhost:7081",
+        "container": "#app-container",
+        "activeRule": "/safety"
+      },
+      {
+        "name": "config",
+        "entry": "http://localhost:7084",
+        "container": "#app-container",
+        "activeRule": "/config"
+      },
+      {
+        "name": "sys",
+        "entry": "http://localhost:7083",
+        "container": "#app-container",
+        "activeRule": "/sys"
+      },
+      {
+        "name": "meta",
+        "entry": "http://localhost:7086",
+        "container": "#app-container",
+        "activeRule": "/meta"
+      },
+      {
+        "name": "asset",
+        "entry": "http://localhost:7088",
+        "container": "#app-container",
+        "activeRule": "/asset"
+      },
+      {
+        "name": "dolphinscheduler",
+        "entry": "http://localhost:5180",
+        "container": "#app-container",
+        "activeRule": "/dolphinscheduler",
+        "productCode": "dlite-dolphinscheduler",
+        "topMenuCode": "dolphinscheduler"
+      },
+      {
+        "name": "dinky-realtime",
+        "entry": "/dinky/",
+        "container": "#app-container",
+        "activeRule": "/realtime",
+        "productCode": "dlite-realtime",
+        "topMenuCode": "dinky-realtime",
+        "props": {
+          "contractVersion": 1,
+          "base": "/realtime",
+          "apiBase": "/dinky-api",
+          "assetBase": "/dinky/"
+        }
+      }
+    ]
+  },
+  "msg": ""
+}
