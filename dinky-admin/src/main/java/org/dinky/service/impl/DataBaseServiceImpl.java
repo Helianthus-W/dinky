@@ -246,13 +246,16 @@ public class DataBaseServiceImpl extends SuperServiceImpl<DataBaseMapper, DataBa
         DataBase dataBase = getById(id);
         Asserts.checkNotNull(dataBase, Status.DATASOURCE_NOT_EXIST.getMessage());
         Driver driver = Driver.build(dataBase.getDriverConfig());
-        Table table = driver.getTable(schemaName, tableName);
-        SqlGeneration sqlGeneration = new SqlGeneration();
-        sqlGeneration.setFlinkSqlCreate(table.getFlinkTableSql(dataBase.getName(), dataBase.getFlinkTemplate()));
-        sqlGeneration.setSqlSelect(driver.getSqlSelect(table));
-        sqlGeneration.setSqlCreate(driver.getCreateTableSql(table));
-        driver.close();
-        return sqlGeneration;
+        try {
+            Table table = driver.getTable(schemaName, tableName);
+            SqlGeneration sqlGeneration = new SqlGeneration();
+            sqlGeneration.setFlinkSqlCreate(table.getFlinkTableSql(dataBase.getName(), dataBase.getFlinkTemplate()));
+            sqlGeneration.setSqlSelect(driver.getSqlSelect(table));
+            sqlGeneration.setSqlCreate(driver.getCreateTableSql(table));
+            return sqlGeneration;
+        } finally {
+            driver.close();
+        }
     }
 
     @Override

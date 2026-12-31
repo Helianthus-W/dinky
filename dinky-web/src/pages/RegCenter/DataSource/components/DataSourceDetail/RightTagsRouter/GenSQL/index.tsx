@@ -19,14 +19,14 @@
 
 import CodeShow from '@/components/CustomEditor/CodeShow';
 import { QueryParams } from '@/pages/RegCenter/DataSource/components/DataSourceDetail/RightTagsRouter/data';
-import { queryDataByParams } from '@/services/BusinessCrud';
+import { loadTableDetail, tableDetailError } from '../request';
 import { API_CONSTANTS } from '@/services/endpoints';
 import { DataSources } from '@/types/RegCenter/data';
 import { l } from '@/utils/intl';
 import { ProCardTabsProps } from '@ant-design/pro-card/es/typing';
 import { ProCard } from '@ant-design/pro-components';
-import { Empty, Typography } from 'antd';
-import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, Empty, Spin, Typography } from 'antd';
+import React, { useEffect, useState } from 'react';
 
 const { Paragraph } = Typography;
 
@@ -54,23 +54,34 @@ const GenSQL: React.FC<GenSQLProps> = (props) => {
     sqlCreate: ''
   });
   const [activeKey, setActiveKey] = React.useState<string>('flinkddl');
-
-  const queryDDL = useCallback(async () => {
-    //get gen sql
-    const genSQLData = await queryDataByParams(API_CONSTANTS.DATASOURCE_GET_GEN_SQL, {
-      ...queryParams
-    });
-    setGenSQL(genSQLData as DataSources.SqlGeneration);
-  }, [queryParams]);
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   /**
    * query
    */
   useEffect(() => {
+    let current = true;
+    setLoadError('');
+    setLoading(false);
+    setGenSQL({ flinkSqlCreate: '', sqlSelect: '', sqlCreate: '' });
     if (queryParams.id && queryParams.tableName && queryParams.schemaName) {
-      queryDDL();
+      setLoading(true);
+      loadTableDetail<DataSources.SqlGeneration>(API_CONSTANTS.DATASOURCE_GET_GEN_SQL, queryParams)
+        .then((data) => {
+          if (current) setGenSQL(data);
+        })
+        .catch((error) => {
+          if (current) setLoadError(tableDetailError(error));
+        })
+        .finally(() => {
+          if (current) setLoading(false);
+        });
     }
-  }, [queryParams]);
+    return () => {
+      current = false;
+    };
+  }, [queryParams.id, queryParams.schemaName, queryParams.tableName]);
 
   /**
    * render content
@@ -128,7 +139,11 @@ const GenSQL: React.FC<GenSQLProps> = (props) => {
    */
   return (
     <>
-      {genSQL?.flinkSqlCreate || genSQL?.sqlSelect || genSQL?.sqlCreate ? (
+      {loading ? (
+        <Spin />
+      ) : loadError ? (
+        <Alert type='error' showIcon message={loadError} />
+      ) : genSQL?.flinkSqlCreate || genSQL?.sqlSelect || genSQL?.sqlCreate ? (
         <ProCard tabs={{ ...restTabProps }} />
       ) : (
         <Empty className={'code-content-empty'} description={l('rc.ds.detail.tips')} />

@@ -81,6 +81,44 @@ test("submission failures preserve useful messages and explain MySQL parser erro
   );
 });
 
+test("table detail failures remain errors instead of being rendered as empty metadata or SQL", async () => {
+  let result = {
+    code: 5,
+    success: false,
+    msg: "Variable binary string length must be between 1 and 2147483647",
+    data: "server stack trace",
+  };
+  const { loadTableDetail, tableDetailError } = load(
+    "dinky-web/src/pages/RegCenter/DataSource/components/DataSourceDetail/RightTagsRouter/request.ts",
+    {
+      "@/services/api": { getData: async () => result },
+    },
+  );
+  await assert.rejects(
+    loadTableDetail("/metadata", { id: 1 }),
+    /Variable binary string length/,
+  );
+  result = {
+    code: 0,
+    success: true,
+    data: { flinkSqlCreate: "CREATE TABLE payloads (payload BYTES);" },
+  };
+  assert.equal(
+    (await loadTableDetail("/sql", { id: 1 })).flinkSqlCreate,
+    result.data.flinkSqlCreate,
+  );
+  result = { code: 0, success: true, data: null };
+  await assert.rejects(
+    loadTableDetail("/metadata", { id: 1 }),
+    /表信息加载失败/,
+  );
+  assert.equal(tableDetailError(new Error("字段加载失败")), "字段加载失败");
+  assert.equal(
+    tableDetailError({ info: { msg: "数据源连接失败" } }),
+    "数据源连接失败",
+  );
+});
+
 test("folder draft survives parent refreshes and initializes fresh values on reopening", () => {
   const initialized = { current: false };
   let effects = [],

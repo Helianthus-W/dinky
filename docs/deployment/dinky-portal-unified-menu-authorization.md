@@ -108,6 +108,16 @@ kubectl -n dataops logs deployment/dinky-portal -c backend --tail=100
 
 ## 3. 联调验收
 
+### 数据源单表详情与标签主题修复
+
+工作台左侧数据源下拉原先只在首次挂载时计算选项，异步数据源列表稍后返回时不会更新，导致偶发一直显示“暂无数据”。已改为随数据源列表重新计算；刷新工具栏和新增数据源完成后都会更新工作台共享列表。本项单独发布只需更新 Dinky 前端，不涉及后端、权限或租户规则。
+
+MySQL BLOB/TEXT 等字段没有声明 `(n)`，原类型转换将缺失长度当作 0，进而创建 `VARBINARY(0)` 或 `VARCHAR(0)`，导致表详情和生成 SQL 接口失败。现对 BLOB 家族保留无界 BYTES、TEXT/JSON 保留无界 STRING；BINARY、VARBINARY、CHAR、VARCHAR 的声明长度不变。生成 SQL 失败时也会释放 JDBC 驱动连接。
+
+表结构和 SQL 生成请求失败时，前端显示错误原因，不再当成空数据；切换表后旧请求不能覆盖新表。工作台单表详情卡片、标签背景与文字统一使用工作台主题变量，修复暗色文字/背景混用造成标签不可见的问题，样式限定在工作台数据源详情内。
+
+本轮需发布新版 Dinky 后端镜像及 `dinky-web/dist/`，无需修改基座、Nginx 或数据库。验收时打开 `QRTZ_BLOB_TRIGGERS` 等含 BLOB 的表，检查表结构和“生成 SQL”均正常，并检查亮色、暗色下“表结构／数据查询／生成 SQL／控制台”标签可读。控制台原有禁用状态保留。
+
 SQL 终端的独立操作权限、PORTAL WebSocket 端点及发布步骤见 [SQL 终端说明](dinky-portal-sql-terminal.md)。
 
 ### 任务详情、数据源空值和 SQL 提交修复

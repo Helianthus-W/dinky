@@ -44,6 +44,36 @@
   background-color: var(--main-background-color);
 }
 
+// ProCard's nested table tabs must use the workspace palette as well as Ant's text tokens.
+.data-studio-source-detail {
+  &.ant-pro-card,
+  .ant-pro-card {
+    background: var(--main-background-color);
+    color: var(--text-color);
+  }
+
+  .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+    background: var(--second-color);
+    border-color: var(--border-color);
+  }
+
+  .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
+    background: var(--main-background-color);
+  }
+
+  .ant-tabs-tab .ant-tabs-tab-btn {
+    color: var(--text-color);
+  }
+
+  .ant-tabs-tab-active .ant-tabs-tab-btn {
+    color: var(--btn-active-color);
+  }
+
+  .ant-tabs-tab-disabled {
+    opacity: 0.45;
+  }
+}
+
 .datastudio-theme {
   background-color: var(--main-background-color);
 

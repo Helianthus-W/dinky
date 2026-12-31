@@ -37,6 +37,46 @@ import org.junit.jupiter.api.Test;
 
 class MySqlDriverTest {
 
+    @Test
+    void largeObjectsWithoutDeclaredLengthKeepUnboundedTypes() {
+        org.dinky.metadata.convert.MySqlTypeConvert convert = new org.dinky.metadata.convert.MySqlTypeConvert();
+        for (String type : Arrays.asList(
+                "tinyblob", "blob", "mediumblob", "longblob", "tinytext", "text", "mediumtext", "longtext", "json")) {
+            for (Integer length : Arrays.asList(null, 0, 65535)) {
+                for (boolean nullable : Arrays.asList(true, false)) {
+                    Column column = Column.builder()
+                            .name("payload")
+                            .type(type)
+                            .length(length)
+                            .build();
+                    column.setNullable(nullable);
+                    org.dinky.data.types.ColumnType converted = convert.convert(column);
+                    assertEquals(type.contains("blob") ? DataTypes.BYTES : DataTypes.STRING, converted.getValue());
+                    assertEquals(nullable, converted.getLogicalType().isNullable());
+                    assertEquals(
+                            Integer.MAX_VALUE,
+                            type.contains("blob")
+                                    ? ((org.dinky.data.types.VarBinaryType) converted.getLogicalType()).getLength()
+                                    : ((org.dinky.data.types.VarCharType) converted.getLogicalType()).getLength());
+                    column.setDataType(converted);
+                    assertNotNull(new Table("payloads", "test", Arrays.asList(column)).getFlinkTableSql("mysql", ""));
+                }
+            }
+        }
+    }
+
+    @Test
+    void declaredBinaryAndCharacterLengthsArePreserved() {
+        org.dinky.metadata.convert.MySqlTypeConvert convert = new org.dinky.metadata.convert.MySqlTypeConvert();
+        for (String type : Arrays.asList("binary", "varbinary", "char", "varchar")) {
+            Column column = Column.builder().name("value").type(type).length(32).build();
+            column.setNullable(true);
+            assertEquals(
+                    type.toUpperCase() + "(32)",
+                    convert.convert(column).getLogicalType().asSummaryString());
+        }
+    }
+
     private Table table;
 
     @BeforeEach

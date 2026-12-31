@@ -23,7 +23,7 @@ import GenSQL from '@/pages/RegCenter/DataSource/components/DataSourceDetail/Rig
 import SchemaDesc from '@/pages/RegCenter/DataSource/components/DataSourceDetail/RightTagsRouter/SchemaDesc';
 import SQLConsole from '@/pages/RegCenter/DataSource/components/DataSourceDetail/RightTagsRouter/SQLConsole';
 import SQLQuery from '@/pages/RegCenter/DataSource/components/DataSourceDetail/RightTagsRouter/SQLQuery';
-import { queryDataByParams } from '@/services/BusinessCrud';
+import { loadTableDetail, tableDetailError } from './request';
 import { API_CONSTANTS } from '@/services/endpoints';
 import { PermissionConstants } from '@/types/Public/constants';
 import { DataSources } from '@/types/RegCenter/data';
@@ -36,9 +36,8 @@ import {
 } from '@ant-design/icons';
 import { ProCardTabsProps } from '@ant-design/pro-card/es/typing';
 import { ProCard } from '@ant-design/pro-components';
-import { Space } from 'antd';
-import React, { useState } from 'react';
-import { useAsyncEffect } from 'ahooks';
+import { Alert, Space } from 'antd';
+import React, { useEffect, useState } from 'react';
 
 /**
  * props
@@ -55,15 +54,29 @@ const RightTagsRouter: React.FC<RightTagsRouterProps> = (props) => {
 
   const { queryParams, tagDisabled = false, rightButtons, className } = props;
   const [tableInfo, setTableInfo] = useState<Partial<DataSources.Table>>({});
-  useAsyncEffect(async () => {
+  const [loadError, setLoadError] = useState('');
+  useEffect(() => {
+    let current = true;
+    setTableInfo({});
+    setLoadError('');
     const fetchData = async () => {
-      const result = await queryDataByParams(API_CONSTANTS.DATASOURCE_GET_TABLE, queryParams);
-      setTableInfo(result as DataSources.Table);
+      try {
+        const result = await loadTableDetail<DataSources.Table>(
+          API_CONSTANTS.DATASOURCE_GET_TABLE,
+          queryParams
+        );
+        if (current) setTableInfo(result);
+      } catch (error) {
+        if (current) setLoadError(tableDetailError(error));
+      }
     };
-    if (queryParams.id !== 0) {
-      await fetchData();
+    if (queryParams.id && queryParams.schemaName && queryParams.tableName) {
+      fetchData();
     }
-  }, [queryParams]);
+    return () => {
+      current = false;
+    };
+  }, [queryParams.id, queryParams.schemaName, queryParams.tableName]);
   // state
   const [activeKey, setActiveKey] = useState('desc');
 
@@ -77,7 +90,11 @@ const RightTagsRouter: React.FC<RightTagsRouterProps> = (props) => {
           {l('rc.ds.detail.tag.desc')}
         </Space>
       ),
-      children: <SchemaDesc queryParams={queryParams} tableInfo={tableInfo} />,
+      children: loadError ? (
+        <Alert type='error' showIcon message={loadError} />
+      ) : (
+        <SchemaDesc queryParams={queryParams} tableInfo={tableInfo} />
+      ),
       disabled: tagDisabled,
       auth: PermissionConstants.REGISTRATION_DATA_SOURCE_DETAIL_DESC
     },

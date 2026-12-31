@@ -25,8 +25,8 @@ import { l } from '@/utils/intl';
 import { DatabaseOutlined, TableOutlined } from '@ant-design/icons';
 import { Key, ProForm } from '@ant-design/pro-components';
 import { CascaderProps, Spin, Tag } from 'antd';
-import { memo, useEffect, useRef, useState } from 'react';
-import { clearDataSourceTable, getDataSourceList, showDataSourceTable } from './service';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { clearDataSourceTable, showDataSourceTable } from './service';
 import { useAsyncEffect } from 'ahooks';
 import { ProFormCascader } from '@ant-design/pro-form/lib';
 import { CenterTab, DataStudioState } from '@/pages/DataStudio/model';
@@ -43,10 +43,10 @@ interface Option {
 const DataSource = memo((props: any) => {
   const {
     addCenterTab,
+    queryDataSourceDataList,
     dataSourceDataList,
     action: { actionType, params }
   } = props;
-  const [dbData, setDbData] = useState<Option[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
   const [expandKeys, setExpandKeys] = useState<Key[]>([]);
   const [selectDatabaseId, setSelectDatabaseId] = useState<number>();
@@ -64,6 +64,7 @@ const DataSource = memo((props: any) => {
         setShowCreate(true);
         break;
       case DataStudioActionType.DATASOURCE_REFRESH:
+        await queryDataSourceDataList();
         if (!selectDatabaseId) return;
         setIsLoadingDatabase(true);
         await clearDataSourceTable(selectDatabaseId);
@@ -116,10 +117,10 @@ const DataSource = memo((props: any) => {
     return () => observer.unobserve(element);
   }, []);
 
-  useAsyncEffect(async () => {
+  const dbData = useMemo<Option[]>(() => {
     const typeGroup: Record<string, DataSources.DataSource[]> = {};
     // 根据 type分组，做级联
-    (dataSourceDataList as DataSources.DataSource[]).forEach((item) => {
+    ((dataSourceDataList || []) as DataSources.DataSource[]).forEach((item) => {
       if (!typeGroup[item.type]) {
         typeGroup[item.type] = [];
       }
@@ -133,8 +134,8 @@ const DataSource = memo((props: any) => {
         value: item.id
       }))
     }));
-    setDbData(options);
-  }, []);
+    return options;
+  }, [dataSourceDataList]);
 
   /**
    * 数据库选择改变时间时 刷新树数据
@@ -217,7 +218,7 @@ const DataSource = memo((props: any) => {
           onTest={(value) => handleTest(value)}
           onSubmit={async (value) => {
             await saveOrUpdateHandle(value);
-            const data = (await getDataSourceList()) ?? [];
+            await queryDataSourceDataList();
           }}
         />
         <ProForm

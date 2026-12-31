@@ -76,7 +76,10 @@ public class MySqlTypeConvert extends AbstractJdbcTypeConvert {
         } else if (type.contains("binary")) {
             return ColumnType.of(DataTypes.BINARY, DataTypes.BINARY.copyLogicalType(logicalTypeParam));
         } else if (type.contains("blob")) {
-            return ColumnType.of(DataTypes.BYTES, DataTypes.BYTES.copyLogicalType(logicalTypeParam));
+            // BLOB has no declared (n). Keep the unbounded BYTES type instead of
+            // interpreting missing JDBC length metadata as VARBINARY(0).
+            return ColumnType.of(
+                    DataTypes.BYTES, DataTypes.BYTES.getLogicalType().copy(isNullable));
         } else if (type.contains("tinyint")) {
             return ColumnType.of(DataTypes.TINYINT, DataTypes.TINYINT.copyLogicalType(logicalTypeParam));
         } else if (type.contains("smallint")) {
@@ -85,7 +88,7 @@ public class MySqlTypeConvert extends AbstractJdbcTypeConvert {
             return ColumnType.of(DataTypes.INT, DataTypes.INT.copyLogicalType(logicalTypeParam));
         }
         // text
-        return ColumnType.of(DataTypes.STRING, DataTypes.STRING.copyLogicalType(logicalTypeParam));
+        return ColumnType.of(DataTypes.STRING, DataTypes.STRING.getLogicalType().copy(isNullable));
     }
 
     @Override
