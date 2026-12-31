@@ -47,6 +47,12 @@ public final class PortalEndpointAuthorization {
         String group = parts.length > 2 ? parts[2] : "";
         boolean granted;
         switch (group) {
+            case "portal":
+                if ("/api/portal/sql-terminal/clusters".equals(path)) {
+                    PortalSqlGatewayService.requirePermission(user);
+                    return;
+                }
+                throw new PortalFailure(HttpStatus.FORBIDDEN, "Unsupported PORTAL endpoint");
             case "sysConfig":
                 if (path.endsWith("/getEditorRuntime") && !page(user, "/datastudio"))
                     throw new PortalFailure(HttpStatus.FORBIDDEN, "Portal page permission required");

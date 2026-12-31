@@ -182,6 +182,37 @@ function runtime() {
   return { micro, window };
 }
 
+test("Portal terminal uses same-origin cookie transport and ends connections on tenant changes", () => {
+  const { micro, window } = runtime();
+  const portal = load(
+    "dinky-web/src/utils/portal.ts",
+    { "./microApp": micro },
+    { window, sessionStorage: storage() },
+  );
+  portal.setPortalTenant(11);
+  let closed = 0;
+  const off = portal.onPortalSessionEnd(() => closed++);
+  portal.setPortalTenant(11);
+  assert.equal(closed, 0);
+  const url = new URL(portal.portalSqlTerminalUrl(7, 80, 24));
+  assert.equal(url.origin, "wss://portal.test");
+  assert.equal(url.pathname, "/dinky-api/api/ws/portal/sql-gateway");
+  assert.deepEqual([...url.searchParams.keys()].sort(), [
+    "clusterId",
+    "cols",
+    "rows",
+    "tenantId",
+  ]);
+  assert.equal(url.searchParams.get("tenantId"), "11");
+  portal.setPortalTenant(12);
+  assert.equal(closed, 1);
+  portal.resetPortal();
+  assert.equal(closed, 2);
+  off();
+  portal.setPortalTenant(11);
+  assert.equal(closed, 2);
+});
+
 test("job detail links preserve instance IDs in hosted and standalone routing", () => {
   const { micro, window } = runtime();
   window.location.pathname = "/dinky/";
@@ -362,6 +393,61 @@ test("host displays Portal-granted routes only; failures never synthesize native
   await assert.rejects(service.getRealtimeMenus());
 });
 
+test("DevOps is a direct authorized overview entry and detail routes still select it", async () => {
+  const list = {
+    code: "dinky-menu-18",
+    name: "任务列表",
+    router: "/realtime/devops/joblist",
+    pageRefType: 3,
+    functionType: 2,
+    visible: 1,
+  };
+  const detail = {
+    code: "dinky-menu-17",
+    name: "任务详情",
+    router: "/realtime/devops/job-detail",
+    pageRefType: 3,
+    functionType: 2,
+    visible: 1,
+  };
+  const group = {
+    code: "dinky-menu-2",
+    name: "运维中心",
+    router: "/realtime/devops/joblist",
+    pageRefType: 3,
+    functionType: 2,
+    visible: 1,
+    children: [list, detail],
+  };
+  let data = [group];
+  const service = load("tools/qiankun/host/src/service/realtime.js", {
+    "@util/Request": { request: async () => ({ code: "000000", data }) },
+    "../manage/DataManage": { GlobalData: { service: { portal: "/portal" } } },
+  });
+  const menus = await service.getRealtimeMenus();
+  assert.equal(menus.length, 1);
+  assert.equal(menus[0].name, "运维中心");
+  assert.equal(menus[0].router, list.router);
+  assert.equal(menus[0].children.length, 0);
+  assert.equal(menus[0].childrenNav, 0);
+  assert.equal(
+    findMenu(menus, "/realtime/devops/joblist").item.code,
+    group.code,
+  );
+  assert.equal(
+    findMenu(menus, "/realtime/devops/job-detail").item.code,
+    group.code,
+  );
+  assert.equal(group.children.length, 2);
+  assert.equal(group.children[1].code, detail.code);
+  data = [{ ...group, router: "/realtime/devops" }];
+  assert.equal((await service.getRealtimeMenus())[0].router, list.router);
+  data = [{ ...group, children: [detail] }];
+  assert.equal((await service.getRealtimeMenus()).length, 0);
+  data = [{ ...group, children: [{ ...list, visible: 0 }] }];
+  assert.equal((await service.getRealtimeMenus()).length, 0);
+});
+
 test("Portal entry requires granted top menu; backend errors do not synthesize access", async () => {
   let response = { code: "000000", data: [] };
   const service = load("tools/qiankun/host/src/service/realtime.js", {
@@ -412,6 +498,14 @@ test("generated Portal definitions cover the same catalog and keep buttons visib
   }
   assert.ok(!sql.includes("INSERT INTO dinky_user_role"));
   assert.ok(!sql.includes("INSERT INTO t_function_type_rel"));
+  const terminal = catalog.find((menu) => menu.perms === "datastudio:terminal");
+  assert.equal(terminal.type, "F");
+  const incremental = fs.readFileSync(
+    path.join(root, "tools/qiankun/dinky-portal-terminal.mysql.sql"),
+    "utf8",
+  );
+  assert.ok(incremental.includes(`WHERE code='dinky-menu-${terminal.id}'`));
+  assert.ok(!incremental.includes("INSERT INTO t_function_type_rel"));
 });
 
 test("child dirty guard rejects cancelled navigation and releases before accepted retry", async () => {

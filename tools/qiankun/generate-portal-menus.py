@@ -19,6 +19,10 @@ for match in re.finditer(r'^insert into dinky_sys_menu values \((.*?)\);', sourc
     menus.append(dict(id=int(mid), parentId=int(parent), name=name, path=path,
                       component=component, perms=perms, icon=icon, type=kind,
                       orderNum=int(order), display=False))
+# PORTAL-specific operation; grant relations remain exclusively in the base Portal.
+menus.append(dict(id=10001, parentId=5, name='Flink SQL 终端', path='/datastudio/terminal',
+                  component=None, perms='datastudio:terminal', icon='CodeOutlined', type='F',
+                  orderNum=18, display=False))
 ids = {m['id'] for m in menus}
 # Exclude descendants of removed identity/role-management pages too.
 while any(m['parentId'] > 0 and m['parentId'] not in ids for m in menus):
@@ -71,4 +75,10 @@ for row in rows:
 out += ["SELECT code,name,parent_code,router,function_type FROM t_function_dict WHERE top_code='dinky-realtime' ORDER BY sort_no;",
         '-- Review in the same connection, then COMMIT; or ROLLBACK.', '-- COMMIT;']
 (ROOT / 'tools/qiankun/dinky-portal-menus.mysql.sql').write_text('\n'.join(out) + '\n', encoding='utf-8')
+terminal_start = next(i for i, line in enumerate(out) if line.startswith("SELECT 'dinky-menu-10001'")) - 1
+terminal_sql = ['-- Run in Portal AUTH database. Defines the terminal operation; preserves existing grants.',
+                'START TRANSACTION;', *out[terminal_start:terminal_start + 4],
+                "SELECT code,name,parent_code,function_type FROM t_function_dict WHERE code='dinky-menu-10001';",
+                '-- Review, then COMMIT; or ROLLBACK.', '-- COMMIT;']
+(ROOT / 'tools/qiankun/dinky-portal-terminal.mysql.sql').write_text('\n'.join(terminal_sql) + '\n', encoding='utf-8')
 print(f'Generated {len(menus)} menu/button definitions plus explicit instance administration permission.')

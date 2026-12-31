@@ -40,7 +40,25 @@ export async function getRealtimeMenus() {
         !/^\/realtime(?:\/|$)/.test(route)
       )
         return [];
-      return [{ ...item, children: clean(item.children || []) }];
+      const children = clean(item.children || []);
+      // Native Dinky opens the job overview directly from DevOps. Its list and
+      // detail nodes remain authorization definitions, not sidebar entries.
+      if (item.code === "dinky-menu-2" || route === "/realtime/devops") {
+        const list = children.find(
+          (child) => child.router === "/realtime/devops/joblist",
+        );
+        if (!list) return [];
+        return [
+          {
+            ...item,
+            router: list.router,
+            url: list.url || list.router,
+            childrenNav: 0,
+            children: [],
+          },
+        ];
+      }
+      return [{ ...item, children }];
     });
   return clean(result.data);
 }

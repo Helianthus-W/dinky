@@ -42,6 +42,16 @@ public class PortalController {
     @Autowired
     private PortalProperties properties;
 
+    @Autowired(required = false)
+    private PortalSqlGatewayService terminals;
+
+    @GetMapping("/portal/sql-terminal/clusters")
+    public Result<java.util.List<org.dinky.data.model.ClusterInstance>> terminalClusters() {
+        PortalRequestContext context = PortalRequestContext.current();
+        if (context == null || terminals == null) throw new PortalFailure(HttpStatus.FORBIDDEN, "PORTAL mode required");
+        return Result.succeed(terminals.clusters(context));
+    }
+
     @GetMapping("/auth/mode")
     @SaIgnore
     public Result<Map<String, Object>> mode() {
@@ -52,7 +62,7 @@ public class PortalController {
             data.put("logoutUrl", properties.getPortal().getLogoutUrl());
             data.put("globalWebSocketEnabled", true);
             data.put("streamTopics", Arrays.asList("TASK_RUN_INSTANCE", "PROCESS_CONSOLE", "JVM_INFO"));
-            data.put("sqlGatewayEnabled", false);
+            data.put("sqlGatewayEnabled", true);
         }
         return Result.succeed(data);
     }

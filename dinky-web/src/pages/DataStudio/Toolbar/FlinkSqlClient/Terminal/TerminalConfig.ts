@@ -25,6 +25,7 @@ export type TermProps = {
   initSql?: string;
   sessionId?: string;
   connectAddress: string;
+  clusterId?: number;
 };
 export const setTermConfig = (config: TermProps) => {
   localStorage.setItem('terminal-config', JSON.stringify(config));

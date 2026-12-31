@@ -17,16 +17,10 @@
  *
  */
 
-import React, { useEffect } from 'react';
-import { isPortalMode } from '@/utils/portal';
-import {
-  AsciiCode,
-  HEART_TIMEOUT,
-  HEART_TNERVAL,
-  KeyCode,
-  TerminalEvent,
-  TermProps
-} from './TerminalConfig';
+import React, { useEffect, useRef } from 'react';
+import { isPortalMode, portalSqlTerminalUrl, onPortalSessionEnd } from '@/utils/portal';
+import { onMicroDispose } from '@/utils/microApp';
+import { AsciiCode, HEART_TNERVAL, KeyCode, TerminalEvent, TermProps } from './TerminalConfig';
 import { TOKEN_KEY } from '@/services/constants';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
@@ -34,11 +28,12 @@ import './xterm.css';
 
 const TerminalContent: React.FC<TermProps> = (props) => {
   const { mode, wsUrl, backspaceAsCtrlH, fontSize, initSql, sessionId, connectAddress } = props;
+  const containerRef = useRef<HTMLDivElement>(null);
   // const currentData = tabsItem.params.taskData;
 
   let term: Terminal;
   let ws: WebSocket;
-  let lastHeartTime: Date = new Date();
+  let resizeTerminal: () => void;
   let heartInterval: NodeJS.Timeout;
 
   const sendWs = (data: any, type: string) => {
@@ -46,10 +41,7 @@ const TerminalContent: React.FC<TermProps> = (props) => {
   };
 
   const CheckWebSocket = (ws: WebSocket) => {
-    if (ws) {
-      return !(ws.readyState === WebSocket.CLOSING || ws.readyState === WebSocket.CLOSED);
-    }
-    return false;
+    return ws?.readyState === WebSocket.OPEN;
   };
 
   const preprocessInput = (data: any) => {
@@ -68,20 +60,23 @@ const TerminalContent: React.FC<TermProps> = (props) => {
   };
 
   const connectWs = (term: Terminal) => {
-    if (isPortalMode()) {
-      term.writeln('PORTAL 模式暂未开放 SQL Gateway 终端。');
-      return;
-    }
     const termCols = term.cols;
     const termRows = term.rows;
 
-    const token = JSON.parse(localStorage.getItem(TOKEN_KEY) ?? '{}')?.tokenValue;
+    const token = isPortalMode()
+      ? ''
+      : JSON.parse(localStorage.getItem(TOKEN_KEY) ?? '{}')?.tokenValue;
     const params = `mode=${mode}&cols=${termCols}&rows=${termRows}&sessionId=${sessionId}&initSql=${encodeURIComponent(initSql ?? '')}&connectAddress=${connectAddress}&token=${encodeURIComponent(token ?? '')}`;
 
-    ws = new WebSocket(`${wsUrl}/?${params}`);
+    ws = new WebSocket(
+      isPortalMode()
+        ? portalSqlTerminalUrl(props.clusterId!, termCols, termRows)
+        : `${wsUrl}/?${params}`
+    );
 
     ws.binaryType = 'arraybuffer';
     ws.onopen = function () {
+      if (isPortalMode()) sendWs(initSql || '', 'TERM_INIT');
       if (heartInterval) {
         clearInterval(heartInterval);
       }
@@ -89,16 +84,13 @@ const TerminalContent: React.FC<TermProps> = (props) => {
         if (!CheckWebSocket(ws)) {
           clearInterval(heartInterval);
         } else {
-          let currentDate = new Date();
-          if (lastHeartTime.getTime() - currentDate.getTime() > HEART_TIMEOUT) {
-            console.error('ws heart timeout');
-          }
           sendWs('PING', TerminalEvent.TERM_HEART_EVENT);
         }
       }, HEART_TNERVAL);
     };
 
     ws.onclose = function (evt: CloseEvent) {
+      clearInterval(heartInterval);
       term.writeln('\nThe connection closed: ' + evt.code + ' ' + evt.reason);
     };
 
@@ -143,10 +135,11 @@ const TerminalContent: React.FC<TermProps> = (props) => {
       });
       const fitAddon = new FitAddon();
       terminal.loadAddon(fitAddon);
-      terminal.open(document.getElementById('terminal-container') as HTMLElement);
+      terminal.open(containerRef.current!);
       fitAddon.fit();
       terminal.focus();
-      window.addEventListener('resize', () => fitAddon.fit());
+      resizeTerminal = () => fitAddon.fit();
+      window.addEventListener('resize', resizeTerminal);
       return terminal;
     }
   };
@@ -176,18 +169,22 @@ const TerminalContent: React.FC<TermProps> = (props) => {
 
   useEffect(() => {
     initAll();
-    return () => {
-      if (CheckWebSocket(ws)) {
-        sendWs('', TerminalEvent.TERM_CLOSE_EVENT);
-        //延迟关闭，给与后端注销时间
-        setTimeout(() => ws.close(), 2000);
-      }
+    const close = () => {
       clearInterval(heartInterval);
+      if (ws && ws.readyState < WebSocket.CLOSING) ws.close();
+    };
+    const offPortal = onPortalSessionEnd(close);
+    const offMicro = onMicroDispose(close);
+    return () => {
+      offPortal();
+      offMicro();
+      close();
+      window.removeEventListener('resize', resizeTerminal);
       term?.dispose();
     };
   }, []);
 
-  return <div id='terminal-container' style={{ height: '100vh' }}></div>;
+  return <div ref={containerRef} style={{ height: '100%', minHeight: 300 }}></div>;
 };
 
 export default TerminalContent;

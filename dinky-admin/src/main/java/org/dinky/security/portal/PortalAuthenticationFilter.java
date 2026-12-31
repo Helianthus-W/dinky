@@ -48,6 +48,11 @@ public class PortalAuthenticationFilter extends OncePerRequestFilter {
     private final PortalSessionBridge bridge;
     private final ObjectMapper json;
     private PortalConnectionService connections;
+    private PortalSqlGatewayService terminals;
+
+    public void setTerminals(PortalSqlGatewayService terminals) {
+        this.terminals = terminals;
+    }
 
     public void setConnections(PortalConnectionService connections) {
         this.connections = connections;
@@ -70,7 +75,7 @@ public class PortalAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        if ("/api/ws/portal/global".equals(path)
+        if (("/api/ws/portal/global".equals(path) || "/api/ws/portal/sql-gateway".equals(path))
                 && request.getUserPrincipal() instanceof PortalConnectionService.Actor) {
             chain.doFilter(request, response);
             return;
@@ -124,8 +129,10 @@ public class PortalAuthenticationFilter extends OncePerRequestFilter {
                 throw new PortalFailure(HttpStatus.FORBIDDEN, "Dinky access has not been provisioned");
             PortalEndpointAuthorization.check(request, view);
             bridge.bind(credential, user.getId(), tenant);
+            if (choosing && terminals != null) terminals.revoke(credential);
             if (logout) {
                 if (connections != null) connections.revoke(credential);
+                if (terminals != null) terminals.revoke(credential);
                 bridge.invalidate(credential);
                 identities.invalidate(credential);
                 write(

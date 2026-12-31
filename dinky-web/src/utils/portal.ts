@@ -39,14 +39,24 @@ let csrf = '';
 let bootstrap: PortalBootstrap | undefined;
 let navigating = false;
 const tenantKey = 'dinky.portal.tenant';
+const sessionEndListeners = new Set<() => void>();
+export const onPortalSessionEnd = (listener: () => void) => {
+  sessionEndListeners.add(listener);
+  return () => {
+    sessionEndListeners.delete(listener);
+  };
+};
+const endPortalSessions = () => sessionEndListeners.forEach((listener) => listener());
 
 export const isPortalMode = () => mode.type === 'PORTAL';
 export const portalMode = () => mode;
 export const portalBootstrap = () => bootstrap;
 export const portalCsrf = () => csrf;
 export const portalTenant = () => sessionStorage.getItem(tenantKey) || '';
-export const setPortalTenant = (id: number | string) =>
+export const setPortalTenant = (id: number | string) => {
+  if (portalTenant() !== String(id)) endPortalSessions();
   sessionStorage.setItem(tenantKey, String(id));
+};
 
 export function portalDirtyChanged(dirty: boolean) {
   microHost()?.onDirtyChange?.(dirty);
@@ -60,7 +70,18 @@ export function apiUrl(path: string): string {
   return path.startsWith('/api/') || path.startsWith('/openapi/') ? base + path : path;
 }
 
+export function portalSqlTerminalUrl(clusterId: number, columns: number, rows: number) {
+  const url = new URL(apiUrl('/api/ws/portal/sql-gateway'), window.location.origin);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.searchParams.set('tenantId', portalTenant());
+  url.searchParams.set('clusterId', String(clusterId));
+  url.searchParams.set('cols', String(columns));
+  url.searchParams.set('rows', String(rows));
+  return url.toString();
+}
+
 export function resetPortal() {
+  endPortalSessions();
   mode = { type: 'LOCAL' };
   csrf = '';
   bootstrap = undefined;
@@ -68,6 +89,7 @@ export function resetPortal() {
 }
 
 export function portalAuthenticationRequired() {
+  endPortalSessions();
   if (navigating) return;
   navigating = true;
   sessionStorage.removeItem(tenantKey);
@@ -119,6 +141,7 @@ export async function initializePortal() {
 export const readPortalUser = () => read('/api/current');
 
 export async function portalLogout() {
+  endPortalSessions();
   await fetch(apiUrl('/api/outLogin'), {
     method: 'DELETE',
     credentials: 'same-origin',

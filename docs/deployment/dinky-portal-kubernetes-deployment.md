@@ -230,7 +230,7 @@ Ingress 示例没有 rewrite 注解，原路径必须到达 Nginx，再由它去
 
 身份缓存最长 30 秒，连接每 15 秒安排复核，正常撤销窗口约 45 秒再加上游耗时及调度延迟，不是即时注销。内存 CSRF 会话约 30 分钟过期，仍持有 Portal 会话的用户遇到 CSRF 提示需要重新加载 Dinky 页面；先保存编辑内容。
 
-当前暂未开放 SQL Gateway 终端、Print Table/实时指标推送、Git 构建日志 SSE、Flink WebUI 代理、旧 OpenAPI 和 Token 管理。不要为消除页面 403 临时放行旧入口。完整边界见[实施说明](../analysis/dinky-portal-mvp-delivery.md)。
+SQL 终端已新增独立 PORTAL 认证和租户隔离端点，发布与授权步骤见[SQL 终端说明](dinky-portal-sql-terminal.md)。Print Table/实时指标推送、Git 构建日志 SSE、Flink WebUI 代理、旧 OpenAPI 和 Token 管理仍未开放。不要为消除页面 403 临时放行旧入口。历史边界见[实施说明](../analysis/dinky-portal-mvp-delivery.md)。
 
 更新时提交镜像与配置版本，执行 `kubectl apply -k ...`，允许 Recreate 带来的短暂停机。不要执行扩容，日志查看同时检查 backend/web 两个容器。数据库及 PVC 分别备份，镜像 digest、配置和用户整理记录一并归档。模板禁用了自动 ServiceAccount Token；未来需要 Dinky 直接创建原生 Kubernetes Flink 作业时，另行设计限 Namespace 的 ServiceAccount/RBAC 和 kubeconfig，不直接套用宽泛集群权限。
 

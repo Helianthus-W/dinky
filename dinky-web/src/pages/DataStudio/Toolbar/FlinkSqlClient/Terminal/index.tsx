@@ -40,6 +40,7 @@ import { getData } from '@/services/api';
 import { Cluster } from '@/types/RegCenter/data';
 import { CLUSTER_TYPE_OPTIONS, ClusterType } from '@/pages/RegCenter/Cluster/constants';
 import { l } from '@/utils/intl';
+import { isPortalMode, apiUrl } from '@/utils/portal';
 import TerminalContent from '@/pages/DataStudio/Toolbar/FlinkSqlClient/Terminal/TerminalContent';
 import {
   getTermConfig,
@@ -59,7 +60,17 @@ const TerminalTab = () => {
 
   const [disableUrlEditable, setUrlEditable] = useState(true);
   const [openTerm, setOpenTerm] = useState(false);
-  const [connectCfg, setConnectCfg] = useState(getTermConfig());
+  const portal = isPortalMode();
+  const [connectCfg, setConnectCfg] = useState(() =>
+    portal
+      ? {
+          mode: 'MODE_EMBEDDED',
+          fontSize: 14,
+          backspaceAsCtrlH: true,
+          wsUrl: `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}${apiUrl('/api/ws/portal/sql-gateway')}`
+        }
+      : getTermConfig()
+  );
 
   const [currentMode, setCurrentMode] = useState(connectCfg.mode);
 
@@ -90,14 +101,17 @@ const TerminalTab = () => {
       .map((item: Cluster.Instance) => {
         return {
           label: renderClusterItem(item),
-          value: item.hosts
+          value: portal ? item.id : item.hosts
         };
       });
   };
 
   const clusterData = useHookRequest<any, any>(getData, {
     refreshDeps: [currentMode],
-    defaultParams: [API_CONSTANTS.CLUSTER_INSTANCE_LIST, { isAutoCreate: false }],
+    defaultParams: [
+      portal ? '/api/portal/sql-terminal/clusters' : API_CONSTANTS.CLUSTER_INSTANCE_LIST,
+      { isAutoCreate: false }
+    ],
     onSuccess: (data: Cluster.Instance[]) => dealClusterData(data)
   });
 
@@ -108,7 +122,7 @@ const TerminalTab = () => {
   });
 
   const onFinish = (values: TermProps) => {
-    setTermConfig(values);
+    if (!portal) setTermConfig(values);
     setConnectCfg(values);
     setOpenTerm(true);
   };
@@ -160,14 +174,14 @@ const TerminalTab = () => {
                   </Typography.Text>
                 </Col>
                 <Col span={1}>
-                  <EditTwoTone onClick={() => setUrlEditable(!disableUrlEditable)} />
+                  {!portal && <EditTwoTone onClick={() => setUrlEditable(!disableUrlEditable)} />}
                 </Col>
               </Row>
             </Form.Item>
 
             <Form.Item label={l('datastudio.middle.terminal.cluster')} required>
               <Form.Item
-                name='connectAddress'
+                name={portal ? 'clusterId' : 'connectAddress'}
                 noStyle
                 rules={[{ required: true, message: 'Cluster Addr is required!' }]}
               >
@@ -183,9 +197,11 @@ const TerminalTab = () => {
               </Typography.Text>
             </Form.Item>
 
-            <Form.Item name='sessionId' label='sessionId'>
-              <Input />
-            </Form.Item>
+            {!portal && (
+              <Form.Item name='sessionId' label='sessionId'>
+                <Input />
+              </Form.Item>
+            )}
 
             <Form.Item name='initSql' label='Init Sql'>
               <Select placeholder='Init SQL' options={envData.data} allowClear></Select>

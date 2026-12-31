@@ -133,7 +133,7 @@ public class SqlClientAdapter implements Closeable {
 
     @Override
     public void close() throws IOException {
-        CloseUtil.closeNoErrorPrint(flinkSqlClient, webWrite2client, in2client, clientWrite2web);
+        CloseUtil.closeNoErrorPrint(terminal, flinkSqlClient, webWrite2client, in2client, clientWrite2web);
     }
 
     @Data

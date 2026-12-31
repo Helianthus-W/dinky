@@ -18,7 +18,8 @@
  */
 
 import React, { useRef, useState } from 'react';
-import { isPortalMode } from '@/utils/portal';
+import { isPortalMode, portalMode } from '@/utils/portal';
+import { useModel } from '@umijs/max';
 import { Alert } from 'antd';
 import { Tabs } from 'antd';
 import TerminalTab from '@/pages/DataStudio/Toolbar/FlinkSqlClient/Terminal';
@@ -33,9 +34,20 @@ export default () => {
   const [activeKey, setActiveKey] = useState<string>('');
   const [items, setItems] = useState<TabItem[]>([]);
   const newTabIndex = useRef(0);
-  if (isPortalMode())
+  const { initialState } = useModel('@@initialState');
+  const menus = initialState?.currentUser?.menuList || [];
+  const permitted = (items: any[]): boolean =>
+    items.some((item) => item.perms === 'datastudio:terminal' || permitted(item.children || []));
+  if (
+    isPortalMode() &&
+    (!portalMode().sqlGatewayEnabled ||
+      !(initialState?.currentUser?.user?.superAdminFlag || permitted(menus)))
+  )
     return (
-      <Alert type='info' message='PORTAL MVP 暂未开放 SQL Gateway 终端，请使用数据开发作业功能。' />
+      <Alert
+        type='info'
+        message='SQL 终端不可用，请确认服务端已启用并在基座授予 Flink SQL 终端权限。'
+      />
     );
 
   const onChange = (newActiveKey: string) => {

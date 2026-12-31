@@ -41,7 +41,8 @@ public class PortalConfiguration {
                 next.handleRequest(exchange);
                 return;
             }
-            if (!"/api/ws/portal/global".equals(exchange.getRelativePath())) {
+            if (!"/api/ws/portal/global".equals(exchange.getRelativePath())
+                    && !"/api/ws/portal/sql-gateway".equals(exchange.getRelativePath())) {
                 exchange.setStatusCode(403);
                 exchange.endExchange();
                 return;
@@ -102,10 +103,12 @@ public class PortalConfiguration {
             PortalUserProvisioningService users,
             PortalSessionBridge bridge,
             ObjectMapper json,
-            PortalConnectionService connections) {
+            PortalConnectionService connections,
+            PortalSqlGatewayService terminals) {
         FilterRegistrationBean<PortalAuthenticationFilter> registration = new FilterRegistrationBean<>();
         PortalAuthenticationFilter filter = new PortalAuthenticationFilter(properties, client, users, bridge, json);
         filter.setConnections(connections);
+        filter.setTerminals(terminals);
         registration.setFilter(filter);
         registration.setOrder(-90);
         registration.addUrlPatterns("/*");

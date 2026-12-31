@@ -15,10 +15,16 @@ $testDependencies = @(
 foreach ($dependency in $testDependencies) { if (-not (Test-Path -LiteralPath $dependency)) { throw "Missing $dependency" } }
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
 $classpath = "$workspaceRoot/dinky-admin/src/main/resources;$classes;$runtimeLib/*;" + ($testDependencies -join ';')
+$terminalDependencies = @(Get-ChildItem (Join-Path $MavenRepository 'org/apache/flink') -Filter '*1.20.2.jar' -Recurse | ForEach-Object FullName)
+$terminalDependencies += Join-Path $MavenRepository 'org/jline/jline/3.9.0/jline-3.9.0.jar'
+$classpath += ";$workspaceRoot/dinky-client/dinky-client-1.20/target/classes;" + ($terminalDependencies -join ';')
 $sources = @(Get-ChildItem (Join-Path $workspaceRoot 'dinky-admin/src/main/java/org/dinky/security/portal') -Filter '*.java' | ForEach-Object FullName)
 $sources += @(
     'dinky-admin/src/main/java/org/dinky/mapper/UserMapper.java',
     'dinky-admin/src/main/java/org/dinky/mapper/TaskMapper.java',
+    'dinky-admin/src/main/java/org/dinky/mapper/PortalTerminalMapper.java',
+    'dinky-admin/src/main/java/org/dinky/ws/SqlGatewayHandshake.java',
+    'dinky-gateway/src/main/java/org/dinky/gateway/sqlgateway/cli/SqlClientAdapter.java',
     'dinky-admin/src/main/java/org/dinky/configure/SaTokenConfigure.java',
     'dinky-admin/src/main/java/org/dinky/configure/AppConfig.java',
     'dinky-admin/src/main/java/org/dinky/context/UserInfoContextHolder.java',

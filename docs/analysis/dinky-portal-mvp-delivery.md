@@ -1,5 +1,7 @@
 # Dinky PORTAL MVP 实施及联调说明
 
+> SQL 终端现已新增独立 PORTAL 端点、基座操作授权和会话资源隔离；当前发布步骤见 [SQL 终端说明](../deployment/dinky-portal-sql-terminal.md)。下文保留初版关闭旧终端的历史边界。
+
 > 本文保留 PORTAL MVP 的历史实施证据。前端已迁移至 Qiankun，旧 iframe 桥接脚本已退役；现行前端以[Qiankun 接入手册](../deployment/dinky-qiankun-frontend-integration.md)为准，后端能力边界在第二阶段调整。
 
 实施依据：[开发方案 v0.3](dinky-portal-mode-development-plan.md)。本次实现身份主链路、原生租户权限适配和基座 iframe 桥接；真实 Portal 登录态、数据库及浏览器端到端验收尚待联调。
