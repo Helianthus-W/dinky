@@ -23,6 +23,7 @@ import { queryList } from '@/services/api';
 import { API_CONSTANTS } from '@/services/endpoints';
 import { Jobs } from '@/types/DevOps/data.d';
 import { l } from '@/utils/intl';
+import { appRouteUrl } from '@/utils/microApp';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Typography } from 'antd';
@@ -75,7 +76,7 @@ const JobHistoryList = (props: HistoryProps) => {
       title: l('global.table.operate'),
       valueType: 'option',
       render: (text: any, record: Jobs.JobInstance) => [
-        <Link href={`#/devops/job-detail?id=${record.id}`} key={'history-detail'}>
+        <Link href={appRouteUrl(`/devops/job-detail?id=${record.id}`)} key={'history-detail'}>
           {l('devops.joblist.detail')}
         </Link>
       ]

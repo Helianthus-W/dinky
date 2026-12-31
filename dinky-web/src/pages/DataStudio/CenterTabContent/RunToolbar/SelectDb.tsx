@@ -24,12 +24,13 @@ import { Tag } from 'antd';
 import { ProFormSelect } from '@ant-design/pro-components';
 import { l } from '@/utils/intl';
 import { TaskState, TempData } from '@/pages/DataStudio/type';
+import { dataSourceSelectValue } from './dataSourceSelectValue';
 
 export default (props: { databaseDataList: TempData['dataSourceDataList']; data: TaskState }) => {
   const dataSourceData: Record<string, React.ReactNode> = {};
   const { databaseDataList, data } = props;
-  databaseDataList
-    .filter((x) => x.type.toLowerCase() === data?.dialect.toLowerCase())
+  (databaseDataList || [])
+    .filter((x) => x.type?.toLowerCase() === data?.dialect?.toLowerCase())
     .forEach((item: DataSources.DataSource) => {
       dataSourceData[item.id] = item.name;
     });
@@ -38,7 +39,7 @@ export default (props: { databaseDataList: TempData['dataSourceDataList']; data:
       // width={'sm'}
       name={'databaseId'}
       label={l('pages.datastudio.label.execConfig.selectDatabase')}
-      convertValue={(value) => String(value)}
+      convertValue={dataSourceSelectValue}
       valueEnum={dataSourceData}
       placeholder='Please select a dataSource'
       rules={[{ required: true, message: 'Please select your dataSource!' }]}

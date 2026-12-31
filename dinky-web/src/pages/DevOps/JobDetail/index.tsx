@@ -59,7 +59,7 @@ const OperatorEnum = {
  */
 const JobDetail = (props: any) => {
   const params = useLocation();
-  const id = params.search.split('=')[1];
+  const id = new URLSearchParams(params.search).get('id');
   if (!id) {
     history.push(`/devops/`);
   }

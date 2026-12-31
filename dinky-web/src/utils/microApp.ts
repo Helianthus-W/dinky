@@ -49,6 +49,8 @@ const disposers = new Set<() => void>();
 const contextListeners = new Set<(state: any) => void>();
 export const isMicroApp = () => !!host;
 export const microHost = () => host;
+export const appRouteUrl = (path: string) =>
+  host ? `${host.base}${path}` : `${window.location.pathname}#${path}`;
 export const mountEpoch = () => epoch;
 export const mountSignal = () => controller.signal;
 export function resetMicroRequests() {

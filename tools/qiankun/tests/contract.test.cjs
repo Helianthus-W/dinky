@@ -46,6 +46,41 @@ function storage() {
   };
 }
 
+test("data source conversion keeps empty values empty and uses string IDs for selections", () => {
+  const { dataSourceSelectValue } = load(
+    "dinky-web/src/pages/DataStudio/CenterTabContent/RunToolbar/dataSourceSelectValue.ts",
+  );
+  for (const value of [null, undefined, "", "null", "undefined", 0, -1, NaN])
+    assert.equal(dataSourceSelectValue(value), undefined);
+  assert.equal(dataSourceSelectValue(7), "7");
+  assert.equal(dataSourceSelectValue("7"), "7");
+});
+
+test("submission failures preserve useful messages and explain MySQL parser errors", () => {
+  const { submissionFailure } = load(
+    "dinky-web/src/pages/DataStudio/CenterTabContent/SqlTask/submissionFailure.ts",
+  );
+  assert.match(
+    submissionFailure(
+      {
+        msg: "com.alibaba.druid.sql.parser.ParserException: token )",
+      },
+      "MySQL",
+      "show databases();",
+    ),
+    /SHOW DATABASES;/,
+  );
+  assert.equal(
+    submissionFailure(new Error("请先选择有效的数据源")),
+    "请先选择有效的数据源",
+  );
+  assert.equal(submissionFailure({ msg: "连接数据库失败" }), "连接数据库失败");
+  assert.doesNotMatch(
+    submissionFailure({ msg: "ParserException" }, "FlinkSQL", "select bad"),
+    /SHOW DATABASES/,
+  );
+});
+
 test("folder draft survives parent refreshes and initializes fresh values on reopening", () => {
   const initialized = { current: false };
   let effects = [],
@@ -146,6 +181,21 @@ function runtime() {
   );
   return { micro, window };
 }
+
+test("job detail links preserve instance IDs in hosted and standalone routing", () => {
+  const { micro, window } = runtime();
+  window.location.pathname = "/dinky/";
+  assert.equal(
+    micro.appRouteUrl("/devops/job-detail?id=42"),
+    "/dinky/#/devops/job-detail?id=42",
+  );
+  micro.mountMicroApp({ contractVersion: 1, base: "/realtime" });
+  assert.equal(
+    micro.appRouteUrl("/devops/job-detail?id=42"),
+    "/realtime/devops/job-detail?id=42",
+  );
+  micro.unmountMicroApp();
+});
 
 test("deep links use the longest app boundary and retain query at the caller", () => {
   const apps = [
@@ -278,6 +328,17 @@ test("host displays Portal-granted routes only; failures never synthesize native
         visible: 0,
       },
       { code: "external", router: "//external.test", pageRefType: 3 },
+      ...[
+        "devops/job-detail",
+        "registration/datasource/detail",
+        "dashboard/dashboard-layout",
+      ].map((route) => ({
+        code: route,
+        router: `/realtime/${route}`,
+        pageRefType: 3,
+        functionType: 2,
+        visible: 1,
+      })),
     ],
   };
   const service = load("tools/qiankun/host/src/service/realtime.js", {

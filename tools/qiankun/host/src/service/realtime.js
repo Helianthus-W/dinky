@@ -31,6 +31,9 @@ export async function getRealtimeMenus() {
       // Only render authorized frontend routes under this application's namespace.
       const route = item.router || item.url || "";
       if (
+        /^\/realtime\/(?:devops\/job-detail|registration\/datasource\/detail|dashboard\/dashboard-layout)(?:[/?#]|$)/.test(
+          route,
+        ) ||
         item.functionType === 3 ||
         item.visible === 0 ||
         item.pageRefType !== 3 ||

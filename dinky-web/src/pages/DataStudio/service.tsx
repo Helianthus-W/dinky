@@ -25,7 +25,7 @@ import {
 } from '@/services/BusinessCrud';
 import { API_CONSTANTS } from '@/services/endpoints';
 import { SqlConvertForm, TaskState } from '@/pages/DataStudio/type';
-import { postAll } from '@/services/api';
+import { getData, postAll } from '@/services/api';
 import { ResourceInfo } from '@/types/RegCenter/data';
 
 export async function explainSql(title: string, params: any) {
@@ -56,8 +56,9 @@ export function cancelTask(
   return handleGetOption(API_CONSTANTS.CANCEL_JOB, title, { id, withSavePoint, forceCancel });
 }
 
-export async function executeSql(title: string, id: number) {
-  return handleGetOption(API_CONSTANTS.SUBMIT_TASK, title, { id });
+export async function executeSql(id: number) {
+  // Preserve failures for the editor instead of swallowing them in handleGetOption.
+  return getData(API_CONSTANTS.SUBMIT_TASK, { id });
 }
 export function restartTask(id: number, savePointPath: string, title: string) {
   return handleGetOption(API_CONSTANTS.RESTART_TASK, title, { id, savePointPath });

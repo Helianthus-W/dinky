@@ -114,6 +114,9 @@ import PushDolphin from '@/pages/DataStudio/CenterTabContent/SqlTask/PushDolphin
 import ApprovalModal from '@/pages/AuthCenter/Approval/components/ApprovalModal';
 import { OperationType } from '@/types/AuthCenter/data.d';
 import { getData } from '@/services/api';
+import { dataSourceSelectValue } from '../RunToolbar/dataSourceSelectValue';
+import { submissionFailure } from './submissionFailure';
+import { appRouteUrl } from '@/utils/microApp';
 
 export type FlinkSqlProps = {
   showDesc: boolean;
@@ -153,6 +156,7 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
 
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState('');
+  const [submitError, setSubmitError] = useState('');
   // sql转换form
   const [sqlForm, setSqlForm] = useState<SqlConvertForm>({
     enable: false
@@ -512,7 +516,8 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
       currentState.dialect.toLowerCase() === DIALECT.FLINKJAR
         ? (await flinkJarFormConvertSql(sqlForm))!!
         : currentState.statement;
-    await handlePutDataJson(API_CONSTANTS.TASK, { ...currentState, statement });
+    const saved = await handlePutDataJson(API_CONSTANTS.TASK, { ...currentState, statement });
+    if (!saved) throw new Error('任务保存失败，已停止提交，请检查保存接口的错误提示');
     updateCenterTab({ ...props.tabData, isUpdate: false });
   }, [currentState, updateCenterTab, props.tabData, sqlForm]);
 
@@ -579,8 +584,11 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
   }, [currentState, updateAction]);
 
   const handleSubmit = useCallback(async () => {
+    setSubmitError('');
     setIsSubmitting(true);
     try {
+      if (isSql(currentState.dialect) && !dataSourceSelectValue(currentState.databaseId))
+        throw new Error('请先选择有效的数据源');
       if (currentState.step !== JOB_LIFE_CYCLE.PUBLISH) {
         await handleSave();
       }
@@ -591,10 +599,8 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
           envId: currentState.envId
         }
       });
-      const result = await executeSql(
-        l('pages.datastudio.editor.submitting', '', { jobName: title }),
-        currentState.taskId
-      );
+      const result = await executeSql(currentState.taskId);
+      if (!result?.success) throw result || new Error('作业提交失败，服务端未返回结果');
       if (result.success) {
         setCurrentState((prevState) => {
           return {
@@ -626,10 +632,12 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
           });
         }
       }
+    } catch (error: any) {
+      setSubmitError(submissionFailure(error, currentState.dialect, currentState.statement));
     } finally {
       setIsSubmitting(false);
     }
-  }, [updateAction, currentState.envId, handleSave, currentState.taskId, currentState.dialect]);
+  }, [updateAction, currentState, handleSave]);
 
   const handleDebug = useCallback(async () => {
     updateAction({
@@ -701,7 +709,7 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
       { taskId: currentState.taskId }
     );
     if (dataByParams) {
-      window.open(`${window.location.pathname}#/devops/job-detail?id=${dataByParams?.id}`);
+      window.open(appRouteUrl(`/devops/job-detail?id=${dataByParams?.id}`));
     }
   }, [currentState.taskId]);
 
@@ -842,6 +850,15 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
         width: '100%'
       }}
     >
+      {submitError && (
+        <Alert
+          type='error'
+          showIcon
+          closable
+          message={submitError}
+          onClose={() => setSubmitError('')}
+        />
+      )}
       <DiffModal
         diffs={diff}
         open={openDiffModal}
@@ -873,7 +890,7 @@ export const SqlTask = memo((props: FlinkSqlProps & any) => {
           layout='horizontal'
           variant={'filled'}
           disabled={currentState?.step === JOB_LIFE_CYCLE.PUBLISH || isLockTask} // when this job is publishing, the form is disabled , and it is not allowed to modify
-          onValuesChange={debounce(onValuesChange, 500)}
+          onValuesChange={onValuesChange}
           syncToInitialValues
         >
           <Flex className={'datastudio-theme run-toolbar'} wrap gap={2}>
